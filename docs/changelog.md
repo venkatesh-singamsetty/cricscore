@@ -1,3 +1,9 @@
+## [4.27.3](https://github.com/venkatesh-singamsetty/cricscore/compare/v4.27.2...v4.27.3) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* **eval:** retry transient 502/503/504 AI eval responses and remove outdated demo video ([#385](https://github.com/venkatesh-singamsetty/cricscore/issues/385)) ([e56ac4e]())
+
 ## [4.27.2](https://github.com/venkatesh-singamsetty/cricscore/compare/v4.27.1...v4.27.2) (2026-12-01)
 
 ### 📚 Documentation
