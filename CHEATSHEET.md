@@ -5,7 +5,7 @@ Quick-reference command tutorial for setting up, developing, testing, deploying,
 - **[1. Initial Setup & Prerequisites](#1-initial-setup--prerequisites)** — Install prerequisites, authenticate AWS & GitHub CLI, and initialize `.env.local`.
 - **[2. Git Workflow & PR Management](#2-git-workflow--pr-management)** — Feature branching, Dependabot consolidation, pre-push validation, and PR checks.
 - **[3. Node.js & Monorepo Scripts](#3-nodejs--project-scripts-monorepo-root)** — Local Vite dev server, production bundle build, ESLint, Prettier, and dependency audits.
-- **[4. Testing & Validation Suites](#4-testing--validation-suites)** — Vitest (`151` FE + `121` BE), Pytest (`75` AI + `29` ML), and Playwright E2E suites.
+- **[4. Testing & Validation Suites](#4-testing--validation-suites)** — Vitest (`177` FE + `126` BE), Pytest (`77` AI + `29` ML), and Playwright E2E suites.
 - **[5. MLOps & Win Prediction Training](#5-mlops--machine-learning-local-training)** — Cricsheet extraction, 8-model MLflow benchmark (`compare_models.py`), and `~309 MB` CPU Docker build.
 - **[6. Pre-Push Security & DevSecOps Scans](#6-pre-push-security--code-scanning-local)** — `npm audit`, GitLeaks, Trivy, Checkov IaC, and Syft SPDX SBOM generation.
 - **[7. Full Cloud Deployment (`dev` & `prod`)](#7-full-cloud-deployment)** — `deploy.sh --use-local-env`, `--model-version` rollbacks, and `terraform.sh` wrapper.
@@ -26,14 +26,18 @@ git clone https://github.com/venkatesh-singamsetty/cricscore.git && cd cricscore
 # 3. Install prerequisites (Node 24, Python 3.12, Terraform 1.10, AWS CLI, DevSecOps scanners)
 ./infra/scripts/setup.sh
 
-# 4. Configure AWS CLI credentials and default region (us-east-1)
-aws configure
+# 4. Authenticate local AWS CLI session (SSO / profile) and verify caller identity
+aws sso login   # or configure your local profile via `aws configure sso`
+aws sts get-caller-identity
 
 # 5. Initialize local environment variable files for root and frontend
 cp .env.local.example .env.local
 cp apps/frontend/.env.example apps/frontend/.env
 
-# 6. Synchronize required GitHub repository secrets and environment variables
+# 6. Bootstrap keyless GitHub Actions OIDC (`vars.AWS_ROLE_ARN` — zero static AWS keys in CI/CD)
+./infra/scripts/bootstrap_oidc.sh
+
+# 7. Synchronize required GitHub repository secrets and environment variables
 ./infra/scripts/setup_github_envs.sh
 
 ```
@@ -87,10 +91,10 @@ gh api repos/venkatesh-singamsetty/cricscore/pulls/<PR_NUMBER>/comments
 ## 3. Node.js & Project Scripts (Monorepo Root)
 
 ```bash
-# Install all dependencies across root, workspaces (frontend, backend), and CDK
+# Install all dependencies across root and workspaces (frontend, backend, e2e)
 npm install
 
-# Start local Vite development server for React 19 frontend (http://localhost:5173)
+# Start local Vite development server for React 19 frontend (http://localhost:3000)
 npm run dev
 
 # Run TypeScript compilation and Vite production bundle build check
@@ -111,25 +115,25 @@ npm run deps:check
 
 ## 4. Testing & Validation Suites
 
-CricScore maintains **376 automated unit/integration tests** (`151` Frontend + `121` Backend + `75` AI Service + `29` ML Engine) plus **15 Playwright E2E tests**:
+CricScore maintains **409 automated unit/integration tests** (`177` Frontend + `126` Backend + `77` AI Service + `29` ML Engine) plus **15 Playwright E2E tests**:
 
 ```bash
-# Run all Frontend and Backend Vitest unit test suites (272 tests total)
+# Run Frontend + Backend Vitest suites (303 tests) plus live AI chat eval
 npm run test:all
 
-# Run Frontend Vitest suite only (151 tests)
+# Run Frontend Vitest suite only (177 tests)
 npm run test
 
-# Run Backend Vitest suite only (121 tests)
+# Run Backend Vitest suite only (126 tests)
 npm test --prefix apps/backend
 
-# Run Python AI Service pytest suite (75 tests)
+# Run Python AI Service pytest suite (77 tests)
 pytest apps/ai-service -q
 
 # Run Python ML Engine inference pytest suite (29 tests)
 pytest apps/ml-engine/test_predict.py -q
 
-# Run all Python test suites together (104 tests)
+# Run all Python test suites together (106 tests)
 pytest apps/ai-service apps/ml-engine/test_predict.py -q
 
 # Install Playwright browser binaries with system dependencies

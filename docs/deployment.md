@@ -47,8 +47,9 @@ gh auth login
 
 ## Step 0: Get accounts
 
-- **AWS Account & IAM ([IAM Console](https://console.aws.amazon.com/iam/home#/users)):**
-  - Create an IAM user (not root) with the `AdministratorAccess` policy and generate an Access Key ID + Secret.
+- **AWS Account & IAM ([IAM Console](https://console.aws.amazon.com/iam/home#/roles)):**
+  - Authenticate locally via **AWS IAM Identity Center (`aws sso login`)** or a local AWS CLI profile (never root) for Day-0 bootstrap and local deployments.
+  - GitHub Actions CI/CD authenticates exclusively via **keyless OIDC (`AWS_ROLE_ARN`)** provisioned in Step 3c — no static access keys in GitHub Secrets.
   - **Cost Tier:** `~$1/month` (`dev` + `prod` combined).
 - **Custom Domain:**
   - Register a domain with any registrar that supports custom nameservers (such as [Spaceship](https://www.spaceship.com), [Amazon Route 53](https://console.aws.amazon.com/route53/domains), or [Cloudflare](https://www.cloudflare.com/products/registrar/)).
@@ -101,9 +102,7 @@ cp .env.local.example .env.local
 ```
 
 ```bash
-# AWS IAM deployment credentials (from Step 0)
-AWS_ACCESS_KEY_ID=your-access-key
-AWS_SECRET_ACCESS_KEY=your-secret-key
+# AWS region (local deploys use your active AWS CLI / `aws sso login` session; GitHub Actions uses keyless OIDC `AWS_ROLE_ARN`)
 AWS_REGION=us-east-1
 AWS_DEFAULT_REGION=us-east-1
 
@@ -163,9 +162,9 @@ Every check (`node`, `terraform`, `aws`, `jq`, `docker`, `psql`, AWS credentials
 ## Step 3: One-Time AWS Account Bootstrap (once per account)
 
 > [!WARNING]
-> Run bootstrap **once** per AWS account using local administrator AWS credentials (`user/venky`). This provisions foundational account singletons: the remote Terraform state bucket, DynamoDB lock table, Route 53 hosted zone, and GitHub Actions OIDC IAM federation.
+> Run bootstrap **once** per AWS account using local administrator AWS credentials. This provisions foundational account singletons: the remote Terraform S3 state bucket (using native S3 `.tflock` locking via `use_lockfile = true`), Route 53 hosted zone, and GitHub Actions OIDC IAM federation.
 
-### 3a. Provision S3 State Bucket, DynamoDB Lock Table & Route 53 Hosted Zone
+### 3a. Provision S3 State Bucket & Route 53 Hosted Zone
 
 ```bash
 ./infra/scripts/deploy.sh --env dev --use-local-env --bootstrap-only
@@ -185,7 +184,7 @@ Every check (`node`, `terraform`, `aws`, `jq`, `docker`, `psql`, AWS credentials
 
 ### 3c. Bootstrap Keyless GitHub Actions OIDC (IAM Role & STS Federation)
 
-To eliminate long-lived static `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` credentials in GitHub Actions, bootstrap the IAM OpenID Connect Provider and GitHub deployment role:
+GitHub Actions authenticates to AWS exclusively via short-lived, keyless OIDC tokens (zero static AWS keys in GitHub Secrets). Bootstrap the IAM OpenID Connect Provider and GitHub deployment role once per AWS account/repo:
 
 1. **Authenticate GitHub CLI:**
    ```bash
@@ -268,12 +267,12 @@ gh auth login
 ```
 
 > [!TIP]
-> If you bootstrapped OIDC in Step 3c (`./infra/scripts/bootstrap_oidc.sh`), `AWS_ROLE_ARN` is already configured in GitHub. You can safely delete legacy static `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` secrets from GitHub Settings!
+> GitHub Actions authenticates exclusively via keyless OIDC (`vars.AWS_ROLE_ARN`), configured in Step 3c (`./infra/scripts/bootstrap_oidc.sh`). No static AWS keys are needed in GitHub Secrets.
 
 ### 6b. Automated CI/CD Pipeline Behavior
 
 - **Pull Request to `main` (`ci.yml`):**
-  - Runs path-filtered parallel validation jobs (`397` unit tests total) while preserving all required branch-protection checks: `validate_security` (GitLeaks + Checkov + consolidated Trivy), `validate_frontend` (`npm ci` + `tsc --noEmit` + Vitest + Vite build), `validate_backend` (Lambda unit tests + Terraform `fmt`/`validate`), and `validate_python` (AI & ML pytest, no cloud deploy).
+  - Runs path-filtered parallel validation jobs (`409` unit tests total) while preserving all required branch-protection checks: `validate_security` (GitLeaks + Checkov + consolidated Trivy), `validate_frontend` (`npm ci` + `tsc --noEmit` + Vitest + Vite build), `validate_backend` (Lambda unit tests + Terraform `fmt`/`validate`), and `validate_python` (AI & ML pytest, no cloud deploy).
 - **Push / Merge to `main` (`ci.yml`):**
   - Runs validations, then `build_bundle` (builds frontend + hydrated Lambdas **once** with `SHA256SUMS.txt` archived to S3), `deploy_dev` (DB migrations, `terraform apply`, 7-day log retention, runtime `/env-config.js`, S3/CloudFront sync), and parallel `verify_dev_e2e` (AI eval + `15` Playwright E2E) & `verify_dev_security` (OWASP ZAP + Syft SBOM). **No Git tag is created yet.**
 - **`CI` Succeeds on `main` (`cd.yml`):**
@@ -290,9 +289,9 @@ gh auth login
 - **Run Frontend Locally:**
   - **Command:** `cd apps/frontend && npm run dev`
   - Uses endpoints in `apps/frontend/.env` from the last deployed environment.
-- **Run Full Test Suite:**
-  - **Command:** `CHAT_API_URL='<http_api_url>' npm run test:all`
-  - Runs `376` unit tests (Frontend, Backend, Python AI/ML) plus the live AI evaluation suite and `15` E2E tests.
+- **Run Full Local Validation Suite:**
+  - **Command:** `./infra/scripts/validate_local.sh --skip-e2e` (or `npm run test:all` for Frontend + Backend Vitest + live AI eval)
+  - Runs `409` unit tests (`177` Frontend + `126` Backend + `77` AI Service + `29` ML Engine) plus security scanners (add `npm run test:e2e:dev` for the `15` Playwright E2E tests).
 - **Deploy / Roll Back ML Model (`XGBoost v2.2.0`):**
   - **Dev Command:** `./infra/scripts/deploy.sh --env dev --use-local-env --model-version v2.2.0`
   - **Prod Command:** `./infra/scripts/deploy.sh --env prod --use-local-env --model-version v2.2.0`

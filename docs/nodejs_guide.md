@@ -90,7 +90,7 @@ sequenceDiagram
 ## 🛠️ 4. Command Reference (Frontend, Backend & Root Workspace)
 
 ```bash
-# 1. Start Frontend Vite Dev Server (http://localhost:5173)
+# 1. Start Frontend Vite Dev Server (http://localhost:3000)
 npm run dev
 
 # 2. Compile production bundle into dist/
@@ -103,13 +103,13 @@ npm run preview
 npm run lint --prefix apps/frontend
 npm run lint:eslint --prefix apps/frontend
 
-# 5. Run Frontend Vitest suite (151 unit tests)
+# 5. Run Frontend Vitest suite (177 unit tests)
 npm run test --prefix apps/frontend
 
-# 6. Run Backend Lambda Vitest suite (121 unit tests)
+# 6. Run Backend Lambda Vitest suite (126 unit tests)
 npm run test --prefix apps/backend
 
-# 7. Run all Frontend and Backend unit tests
+# 7. Run Frontend + Backend Vitest suites (303 tests) plus live AI chat eval
 npm run test:all
 
 # 8. Audit npm, pip, and Dependabot dependencies across workspaces

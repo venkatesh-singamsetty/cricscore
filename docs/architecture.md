@@ -18,10 +18,10 @@ CricScore is built on a high-concurrency, **Event-Driven Architecture (EDA)** wh
 
 ## 🗺️ System Diagrams (Mermaid)
 
-Editable, text-based versions of the platform diagrams. The icon-based PNG/SVG diagrams shown in the main [README](../README.md) are generated via [`docs/diagrams/generate_architecture_diagrams.py`](./diagrams/generate_architecture_diagrams.py).
+Editable, text-based versions of the platform diagrams. The icon-based PNG diagrams shown in the main [README](../README.md) are generated via [`docs/diagrams/generate_architecture_diagrams.py`](./diagrams/generate_architecture_diagrams.py).
 
 ```bash
-# Regenerate all 3 high-resolution architecture diagrams (PNG + SVG)
+# Regenerate all high-resolution architecture diagrams (PNG)
 python3 docs/diagrams/generate_architecture_diagrams.py
 ```
 
@@ -411,15 +411,15 @@ sequenceDiagram
   - **Mechanism:** Publishes to **AWS SNS** (`match-events`) for instant `<50ms` WebSocket fan-out and enqueues into **AWS SQS FIFO** (`storage-buffer.fifo`) for ordered PostgreSQL writes.
 - **2. Authoritative State (`App.tsx`, `storage-worker/index.js`, `LiveScoreboard.tsx`):**
   - **Mechanism:** Every `POST /update-score` payload sends `explicitTotalRuns`, `explicitTotalWickets`, and `ballData.batterName` to keep DB and UI state synchronized across strike rotations and undos.
-- **3. WS vs. Poll Recency Guard (`LiveScoreboard.tsx` — `lastWsUpdateRef`):**
+- **3. WS vs. Poll Recency Guard (`LiveScoreboard.tsx` — `lastWsScoreUpdateAtRef` & `lastWsUndoAtRef`):**
   - **Mechanism:** Suppresses background REST poll overwrites for `3 seconds` after any WebSocket push, preventing lagging database reads from reverting a live boundary or wicket.
 - **4. Idempotent Innings Sync (`match-api/index.js`, `storage-worker/index.js`):**
   - **Mechanism:** `POST /match/{id}/innings` uses `ON CONFLICT (match_id, inning_number) DO UPDATE` and resolves optimistic `inn2_<timestamp>` IDs to the canonical PostgreSQL `inning_id`.
 - **5. Deterministic POTM (`chat-api/handlers/summaryHandler.js` — `computePlayerOfTheMatch()`):**
   - **Mechanism:** Computes the Cricket MVP Impact Score deterministically (runs, team share, `4s`/`6s`, SR vs. RPO, wickets, economy, maidens, `1.35x + 5.0` win bonus) and caches it in PostgreSQL.
 - **6. X-Ray Distributed Tracing (`infra/terraform/xray.tf`, `infra/terraform/lambda.tf`):**
-  - **Mechanism:** Active tracing enabled on all 8 Lambdas with a `5%` fixed sampling rate and `1 req/sec` reservoir (`cricscore-low-cost-5pct`) to stay within the AWS X-Ray Free Tier.
-- **7. Scoring & Admin Authorization (`infra/terraform/apigw.tf`, `match-api/index.js` — `isAuthorized`):**
+  - **Mechanism:** Active tracing enabled on all 9 Lambdas with a `5%` fixed sampling rate and `1 req/sec` reservoir (`${var.project_name}-sampling-rule`) to stay within the AWS X-Ray Free Tier.
+- **7. Scoring & Admin Authorization (`infra/terraform/apigateway_http.tf`, `match-api/index.js` — `isAuthorized`):**
   - **Mechanism:** Cognito JWT Authorizer protects write/admin routes at API Gateway, while `match-api` verifies resource ownership (`scorer_email`) or Cognito `Admin` group membership.
 
 ---
@@ -479,11 +479,11 @@ sequenceDiagram
 # 1. Validate Terraform infrastructure configuration
 ./infra/scripts/terraform.sh validate
 
-# 2. Run all backend, frontend, AI service, and ML engine test suites (376 unit tests, plus 15 E2E tests)
+# 2. Run all backend, frontend, AI service, and ML engine test suites (409 unit tests, plus 15 E2E tests)
 npm --prefix apps/backend test -- --run
 npm --prefix apps/frontend test -- --run
 ./apps/ai-service/.venv/bin/pytest apps/ai-service -q
-./apps/ai-service/.venv/bin/pytest apps/ml-engine/tests -q
+./apps/ml-engine/venv/bin/pytest apps/ml-engine/test_predict.py -q
 
 # 3. Deploy full stack to dev using local environment variables
 ./infra/scripts/deploy.sh --env dev --use-local-env

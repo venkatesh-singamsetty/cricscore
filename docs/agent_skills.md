@@ -41,7 +41,7 @@ flowchart TD
   - **Trigger & Scope:** Terraform state management, AWS serverless resources, and multi-environment deployments.
   - **Key Guardrails:** Single root module (`infra/terraform`), environment `.tfvars` separation, and zero NAT Gateways or ALBs.
 - **7. `cricscore-frontend-architecture` (`.agents/skills/cricscore-frontend-architecture/SKILL.md`):**
-  - **Trigger & Scope:** React 19 UI components, Zustand live state, and mobile-first responsive layouts.
+  - **Trigger & Scope:** React 19 UI components, live scoreboard state hooks, and mobile-first responsive layouts.
   - **Key Guardrails:** Optimistic scoring UI, WebSocket auto-reconnect, and dark-mode glassmorphic standards.
 - **8. `cricscore-backend-architecture` (`.agents/skills/cricscore-backend-architecture/SKILL.md`):**
   - **Trigger & Scope:** Node.js 24 Lambdas, ball-by-ball scoring events, and PostgreSQL data access.
@@ -51,13 +51,13 @@ flowchart TD
   - **Key Guardrails:** Champion `XGBoost (v2.2.0)` (`Val ROC-AUC = 0.7723`, `Test ROC-AUC = 0.7529`) blended with Markov DP and DLS par calculations.
 - **10. `cricscore-testing-standards` (`.agents/skills/cricscore-testing-standards/SKILL.md`):**
   - **Trigger & Scope:** Writing and running unit tests, integration test suites, and end-to-end browser verification.
-  - **Key Guardrails:** `376` automated unit/integration tests (`151` FE + `121` BE + `75` AI + `29` ML) plus `15` Playwright E2E tests.
+  - **Key Guardrails:** `409` automated unit/integration tests (`177` FE + `126` BE + `77` AI + `29` ML) plus `15` Playwright E2E tests.
 - **11. `cricscore-agentic-rag-architecture` (`.agents/skills/cricscore-agentic-rag-architecture/SKILL.md`):**
   - **Trigger & Scope:** Chat API, specialist routing, LangGraph & MCP tools, and `pgvector` rulebook RAG.
   - **Key Guardrails:** Read-only chat tools (destructive tools excluded from chat) and last-10-turn `user`/`assistant` history filter.
 - **12. `cricscore-database-migrations` (`.agents/skills/cricscore-database-migrations/SKILL.md`):**
   - **Trigger & Scope:** PostgreSQL schema evolution and idempotent SQL migrations.
-  - **Key Guardrails:** Sequential `apps/backend/migrations/*.sql` files and schema isolation (`dev` vs `prod` via `DB_SCHEMA`).
+  - **Key Guardrails:** Idempotent `infra/database/migrations/*.sql` files (`infra/database/schema.sql`) and schema isolation (`dev` vs `prod` via `DB_SCHEMA`).
 
 ---
 

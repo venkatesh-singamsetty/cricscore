@@ -55,7 +55,7 @@ flowchart TD
 
 ## 1. 📋 CloudWatch Logging (7-Day Retention)
 
-Every API Gateway stage and Lambda function streams logs to a dedicated CloudWatch Log Group with a strict **7-day retention policy** (`retention_in_days = 7` in `infra/terraform/modules/zip_lambda/main.tf`, `lambda.tf`, `apigateway_http.tf`, and `apigateway_websocket.tf`) to prevent storage cost creep.
+Every API Gateway stage and Lambda function streams logs to a dedicated CloudWatch Log Group with a strict **7-day retention policy** (`retention_in_days = 7` in `infra/terraform/apigateway_http.tf` and `apigateway_websocket.tf`, and enforced across all Lambda log groups post-apply via AWS CLI in `deploy.sh`, `ci.yml`, and `cd.yml`) to prevent storage cost creep.
 
 ### Complete Log Group Inventory
 
@@ -116,7 +116,7 @@ filter @type = "REPORT"
 
 ## 2. ⚡ AWS X-Ray Distributed Tracing (`infra/terraform/xray.tf`)
 
-- **Sampling Rule (`<project>-sampling`):**
+- **Sampling Rule (`<project>-sampling-rule`):**
   - Throttles trace ingestion to remain well within the `100,000` traces/month AWS Free Tier.
 - **Reservoir & Fixed Rate (`1 req/sec` + `5%`):**
   - Guarantees at least `1` trace per second when traffic is active (`reservoir_size = 1`) and samples `5%` (`fixed_rate = 0.05`) of additional requests.
@@ -163,7 +163,7 @@ In addition to live AWS runtime monitoring, CricScore uses autonomous scheduled 
 | **Infrastructure Drift**  | AWS Terraform State vs. Live Cloud | `terraform plan -detailed-exitcode` exits `2` | **GitHub Actions Email** | Repository Watcher Email               |
 | **Synthetic E2E Failure** | Production User Journey & Database | Playwright E2E match or PostgreSQL ping fails | **GitHub Actions Email** | Repository Watcher Email               |
 | **Lambda Errors**         | `match-api`, `score-upd` Runtime   | > 0 Lambda Errors in 5 minutes                | **AWS CloudWatch + SNS** | `ADMIN_EMAIL` (`venky.2k57@gmail.com`) |
-| **AWS Spend Guardrail**   | Monthly Cloud Costs                | Forecasted / actual spend > $5.00             | **AWS Budgets Email**    | `ADMIN_EMAIL` (`venky.2k57@gmail.com`) |
+| **AWS Spend Guardrail**   | Monthly Cloud Costs                | Actual spend > $5.00 (`100%` threshold)       | **AWS Budgets Email**    | `ADMIN_EMAIL` (`venky.2k57@gmail.com`) |
 
 ### Workflow Observability Details
 
@@ -216,6 +216,6 @@ curl -s "https://api.cricscoredev.venkateshsingamsetty.com/health" | jq .
 - **7-Day Log Retention (`$0.03/GB/mo` Capped):**
   - Enforces `retention_in_days = 7` on every API Gateway and Lambda log group to stay well inside the `5 GB/mo` Free Tier.
 - **Targeted Metric Alarms (`Free Tier ≤ 10 alarms`):**
-  - Provisioned strictly for `match-api` and `score-update` critical ingestion paths (`2` alarms per environment).
+  - Provisioned for `match-api` and `score-update` critical ingestion paths plus 2 S3 4.5 GiB storage quota alarms (`4` alarms per environment, `8` total across `dev` + `prod`).
 - **Sampled AWS X-Ray Tracing (`Free Tier ≤ 100k traces/mo`):**
   - Throttled to `1 req/sec` reservoir + `5%` sampling rate (`infra/terraform/xray.tf`).

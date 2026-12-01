@@ -28,11 +28,9 @@ A central single-pane-of-glass directory providing live references across all la
 
 ### ⚙️ GitHub Actions Workflow Catalog
 
-- **CI (`ci.yml` — [Open Workflow](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/ci.yml)):** Runs on PRs and pushes to `main`; executes 4 validation suites (`376` unit tests + security gates) and deploys/tests `dev` (`15` Playwright E2E tests) on `main` merge.
-- **CD (`cd.yml` — [Open Workflow](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/cd.yml)):** Triggered when a `v*` release is published; deploys `prod`, runs `15` Playwright E2E tests, and runs OWASP ZAP DAST.
-- **Semantic Release (`release.yml` — [Open Workflow](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/release.yml)):** Triggered after CI succeeds on `main`; cuts the next `v*` tag and updates `docs/changelog.md`.
+- **CI (`ci.yml` — [Open Workflow](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/ci.yml)):** Runs on PRs and pushes to `main`; executes path-filtered validation suites, builds the immutable bundle once (`SHA256SUMS.txt`), deploys `dev`, and runs `verify_dev_e2e` & `verify_dev_security` (OWASP ZAP + Syft SBOM) in parallel.
+- **CD (`cd.yml` — [Open Workflow](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/cd.yml)):** Triggered after CI succeeds on `main`; pauses at the `prod` approval gate, promotes the exact immutable S3 bundle, runs `verify_prod_e2e` & `verify_prod_security` (OWASP ZAP + Syft SBOM), and runs `finalize_release` (Semantic Release `v*` tag, `docs/changelog.md`, GitHub Release assets, and S3 rollback archive).
 - **CodeQL SAST (`codeql.yml` — [Open Workflow](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/codeql.yml)):** Multi-language static security analysis (`javascript-typescript` & `python`) on PRs, `main`, and weekly schedule.
-- **Generate SBOM (`sbom.yml` — [Open Workflow](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/sbom.yml)):** Generates Syft Software Bill of Materials (`spdx-json` artifact) on pushes to `main` and releases.
 - **MLOps Pipeline (`mlops-pipeline.yml` — [Open Workflow](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/mlops-pipeline.yml)):** Runs the 8-model benchmark (`compare_models.py`), enforces the XGBoost `v2.2.0` quality gate, and uploads artifacts.
 - **ML Model Release & Rollback (`ml-model-release.yml` — [Open Workflow](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/ml-model-release.yml)):** Manual `workflow_dispatch` to promote or roll back `MODEL_VERSION` across `dev`/`prod` Lambdas.
 - **Terraform Drift Detection (`drift.yml` — [Open Workflow](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/drift.yml)):** Nightly (`00:00 UTC`) verification of Terraform state against live `prod` AWS resources (pinned to latest release tag).
@@ -60,8 +58,7 @@ A central single-pane-of-glass directory providing live references across all la
 > [!NOTE]
 > In compliance with CricScore Security Standards, only secret metadata and purposes are documented here. Secret values are injected directly into GitHub Actions runners and backend Lambda environments, never exposed to clients or checked into source code.
 
-- **`AWS_ROLE_ARN` ([Variables Console](https://github.com/venkatesh-singamsetty/cricscore/settings/variables/actions)):** IAM Role ARN assumed via keyless GitHub Actions OIDC federation (`cricscore-github-actions-role`). Eliminates long-lived access keys.
-- **`AWS_ACCESS_KEY_ID` & `AWS_SECRET_ACCESS_KEY` ([Secrets Console](https://github.com/venkatesh-singamsetty/cricscore/settings/secrets/actions)):** Legacy static IAM credentials (supported as backward-compatible fallback until OIDC role is bootstrapped).
+- **`AWS_ROLE_ARN` ([Variables Console](https://github.com/venkatesh-singamsetty/cricscore/settings/variables/actions)):** IAM Role ARN assumed via keyless GitHub Actions OIDC federation (`cricscore-github-actions-role`). Zero static AWS access keys in GitHub Secrets.
 - **`TF_DATABASE_URL` ([Secrets Console](https://github.com/venkatesh-singamsetty/cricscore/settings/secrets/actions)):** Aiven PostgreSQL connection URI (`postgres://...sslmode=require`), injected solely into backend Lambdas and migration steps.
 - **`TF_SES_SOURCE_EMAIL` ([Secrets Console](https://github.com/venkatesh-singamsetty/cricscore/settings/secrets/actions)):** Verified Amazon SES sender email for post-match HTML scorecard reports.
 - **`OPENAI_API_KEY` ([Secrets Console](https://github.com/venkatesh-singamsetty/cricscore/settings/secrets/actions)):** API key for the OpenAI `gpt-4o-mini` conversational assistant (bounded to 600 max tokens/turn).
@@ -69,7 +66,7 @@ A central single-pane-of-glass directory providing live references across all la
 
 ### 📦 GitHub Pipeline & Build Artifacts
 
-- **Software Bill of Materials (SPDX JSON):** Downloadable `spdx-json` artifact in [`Generate SBOM`](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/sbom.yml).
+- **Software Bill of Materials (SPDX JSON):** Generated in [`ci.yml`](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/ci.yml) (`verify_dev_security`) and [`cd.yml`](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/cd.yml) (`verify_prod_security`), archived in S3 (`sboms/`) and attached to [`GitHub Releases`](https://github.com/venkatesh-singamsetty/cricscore/releases).
 - **CodeQL SAST SARIF Reports:** Published under [`Security → Code scanning`](https://github.com/venkatesh-singamsetty/cricscore/security/code-scanning).
 - **Trivy & GitLeaks Security Logs:** Logged on every PR and push in [`ci.yml`](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/ci.yml).
 - **Playwright E2E HTML Reports:** `playwright-report-dev`, `playwright-report-prod`, and `playwright-keepalive-prod` workflow artifacts.
@@ -272,7 +269,7 @@ A central single-pane-of-glass directory providing live references across all la
 - **Dependabot SCA:** Automated npm, pip & GitHub Actions dependency updates ([Dependabot Alerts](https://github.com/venkatesh-singamsetty/cricscore/security/dependabot))
 - **GitLeaks & Trivy:** Secret detection and HIGH/CRITICAL CVE scans on every PR ([`ci.yml`](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/ci.yml))
 - **Checkov IaC:** Terraform security & compliance checks ([`ci.yml`](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/ci.yml))
-- **Syft SPDX SBOM:** Software Bill of Materials `spdx-json` artifact ([`sbom.yml`](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/sbom.yml))
+- **Syft SPDX SBOM:** Software Bill of Materials `spdx-json` artifact generated in [`ci.yml`](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/ci.yml) (Dev) & [`cd.yml`](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/cd.yml) (Prod)
 - **OWASP ZAP (DAST):** Live baseline dynamic security scan on `dev` & `prod`:
   - [`ci.yml` (Dev DAST)](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/ci.yml)
   - [`cd.yml` (Prod DAST)](https://github.com/venkatesh-singamsetty/cricscore/actions/workflows/cd.yml)

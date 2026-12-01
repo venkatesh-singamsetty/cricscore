@@ -51,15 +51,15 @@ Copy the template and populate the values from your deployment outputs:
 cp apps/frontend/.env.example apps/frontend/.env
 ```
 
-| Environment Variable        |  Required  | Example / Format                                        |
-| :-------------------------- | :--------: | :------------------------------------------------------ |
-| `VITE_API_URL`              |   `Yes`    | `https://<api-id>.execute-api.us-east-1.amazonaws.com`  |
-| `VITE_WS_URL`               |   `Yes`    | `wss://<ws-id>.execute-api.us-east-1.amazonaws.com/dev` |
-| `VITE_COGNITO_REGION`       |   `Yes`    | `us-east-1`                                             |
-| `VITE_COGNITO_USER_POOL_ID` |   `Yes`    | `us-east-1_XXXXXXXXX`                                   |
-| `VITE_COGNITO_CLIENT_ID`    |   `Yes`    | `1234567890abcdefghijklmnop`                            |
-| `VITE_COGNITO_DOMAIN`       |   `Yes`    | `cricscore-dev-auth.auth.us-east-1.amazoncognito.com`   |
-| `VITE_SENTRY_DSN`           | `Optional` | `https://...@o0.ingest.sentry.io/...`                   |
+| Environment Variable        |  Required  | Example / Format                                                                  |
+| :-------------------------- | :--------: | :-------------------------------------------------------------------------------- |
+| `VITE_API_URL`              |   `Yes`    | `https://<api-id>.execute-api.us-east-1.amazonaws.com`                            |
+| `VITE_WS_URL`               |   `Yes`    | `wss://<ws-id>.execute-api.us-east-1.amazonaws.com/prod` (or `wss://ws.<domain>`) |
+| `VITE_COGNITO_REGION`       |   `Yes`    | `us-east-1`                                                                       |
+| `VITE_COGNITO_USER_POOL_ID` |   `Yes`    | `us-east-1_XXXXXXXXX`                                                             |
+| `VITE_COGNITO_CLIENT_ID`    |   `Yes`    | `1234567890abcdefghijklmnop`                                                      |
+| `VITE_COGNITO_DOMAIN`       |   `Yes`    | `cricscore-dev-auth.auth.us-east-1.amazoncognito.com`                             |
+| `VITE_SENTRY_DSN`           | `Optional` | `https://...@o0.ingest.sentry.io/...`                                             |
 
 #### Environment Variable Reference
 
@@ -83,7 +83,7 @@ cp apps/frontend/.env.example apps/frontend/.env
 # Start Vite with Hot Module Replacement at http://localhost:3000
 npm run dev --prefix apps/frontend
 
-# Run the 151 Frontend Vitest unit & component tests (part of the 376 unit + 15 E2E suite)
+# Run the 177 Frontend Vitest unit & component tests (part of the 409 unit + 15 E2E suite)
 npm test --prefix apps/frontend
 ```
 

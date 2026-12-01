@@ -10,7 +10,7 @@ This reference catalogs the runtime frameworks, machine learning libraries, infr
 flowchart TD
     subgraph Local["1. Local Dev & Pre-Commit"]
         Pre["Husky + lint-staged (Prettier + GitLeaks)"]
-        TestLocal["Vitest (272) + Pytest (104) = 376 Unit Tests + 15 E2E Tests"]
+        TestLocal["Vitest (303) + Pytest (106) = 409 Unit Tests + 15 E2E Tests"]
     end
 
     subgraph CI["2. GitHub Actions DevSecOps"]
@@ -46,23 +46,23 @@ flowchart TD
 
 ---
 
-## 2. Testing Frameworks (`376` Unit/Integration Tests + E2E)
+## 2. Testing Frameworks (`409` Unit/Integration Tests + E2E)
 
 ```bash
-# Run Frontend Vitest suite (151 unit tests)
+# Run Frontend Vitest suite (177 unit tests)
 npm --prefix apps/frontend test
 
-# Run Backend Lambda Vitest suite (121 unit tests)
+# Run Backend Lambda Vitest suite (126 unit tests)
 npm --prefix apps/backend test
 
-# Run Python AI Service pytest suite (75 tests)
+# Run Python AI Service pytest suite (77 tests)
 pytest apps/ai-service -q
 
 # Run Python ML Engine inference pytest suite (29 tests)
 pytest apps/ml-engine/test_predict.py -q
 
 # Run Playwright End-to-End browser test suite (15 tests)
-npx playwright test
+npm run test:e2e
 
 ```
 
@@ -71,7 +71,7 @@ npx playwright test
 ## 3. Infrastructure & Cloud Automation (`~$1/month` Footprint)
 
 - **Terraform (`~1.10`):**
-  - Provisions all AWS serverless resources (API Gateway, Lambda, DynamoDB, S3, CloudFront, Cognito, ECR) and manages Aiven PostgreSQL from a single root module.
+  - Provisions all AWS serverless resources (API Gateway, Lambda, DynamoDB, S3, CloudFront, Cognito, ECR) from a single root module and wires the externally managed Aiven PostgreSQL URI via `var.database_url`.
 - **Amazon ECR (`xgboost-cpu ~309 MB`):**
   - Hosts the lightweight `ml-predict` container image and enforces a strict `countNumber = 1` lifecycle policy so ECR storage stays within the `~$1/month` budget.
 - **AWS CLI:**

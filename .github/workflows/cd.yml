@@ -421,13 +421,13 @@ jobs:
         run: ./infra/scripts/enrich_release_notes.sh
 
       - name: Download Verified Bundle & SBOM
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: prod-verified-bundle-${{ needs.deploy_prod.outputs.short_sha }}
           path: dist-bundle
 
       - name: Download Prod SBOM
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: prod-sbom-${{ needs.deploy_prod.outputs.short_sha }}
           path: dist-bundle

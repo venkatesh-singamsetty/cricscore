@@ -10,7 +10,7 @@ CricScore is engineered around **serverless scale-to-zero** and deliberate archi
 flowchart TD
     subgraph PaidTier ["Paid AWS Layer (~$0.70–$1.00/mo Combined)"]
         R53["Route 53 Hosted Zone + DNS (~$0.53/mo)"]
-        S3["Amazon S3 (7d/30d/180d Lifecycle Rules, ~$0.07/mo)"]
+        S3["Amazon S3 (Tiered Dev/Prod Lifecycle Rules, ~$0.07/mo)"]
         APIGW["API Gateway HTTP + WS (50 rps / 5 rps LLM, ~$0.06/mo)"]
         DDB_SES["DynamoDB On-Demand + SES (~$0.02/mo)"]
         ECR["Amazon ECR (xgboost-cpu ~309 MB, countNumber = 1, ~$0.01/mo)"]
@@ -19,7 +19,7 @@ flowchart TD
     subgraph FreeTier ["AWS Permanent Free Tier (Within Monthly Allowances)"]
         CF_ACM["CloudFront CDN (PriceClass_100) + 6 ACM TLS Certs + 2 Cognito Pools"]
         Compute["18 Lambdas (9/env) + SNS (match-events) + SQS FIFO (storage-buffer.fifo)"]
-        Telemetry["CloudWatch Logs (7-Day Retention) + 4 Alarms + X-Ray (5%) + Budgets ($5 Cap)"]
+        Telemetry["CloudWatch Logs (7-Day Retention) + 8 Alarms (4/env) + X-Ray (5%) + Budgets ($5 Cap)"]
     end
 
     subgraph External ["External Managed & Usage-Based Tiers"]
@@ -41,17 +41,17 @@ flowchart TD
 
 Measured from AWS Cost Explorer in `us-east-1` across both deployed environments (`cricscoredev` and `cricscore`):
 
-| AWS Service / Layer            |   Monthly Cost   | Primary Guardrail                            |
-| :----------------------------- | :--------------: | :------------------------------------------- |
-| **Amazon Route 53**            |    **~$0.53**    | 1 Hosted Zone + free Alias `A` queries       |
-| **Amazon S3**                  |    **~$0.07**    | `7d` / `30d` / `180d` lifecycle expiration   |
-| **Amazon API Gateway**         |    **~$0.06**    | `50 rps` stage cap (`5 rps` on `/chat`)      |
-| **Amazon SES & DynamoDB**      |    **~$0.02**    | `PAY_PER_REQUEST` tables (zero idle cost)    |
-| **Amazon ECR**                 |    **~$0.01**    | `xgboost-cpu ~309 MB` + `countNumber = 1`    |
-| **Lambda, SNS & SQS FIFO**     |  **Free Tier**   | Within `1M` req & `400K` GB-s monthly tier   |
-| **CloudFront, ACM & Cognito**  |  **Free Tier**   | `PriceClass_100` CDN & free public ACM certs |
-| **CloudWatch, X-Ray & Budget** |  **Free Tier**   | `7-day` log retention, `5%` X-Ray, `$5` cap  |
-| **Total Monthly AWS Bill**     | **~$0.85–$1.00** | **Combined Dev + Prod Serverless Footprint** |
+| AWS Service / Layer            |   Monthly Cost   | Primary Guardrail                                |
+| :----------------------------- | :--------------: | :----------------------------------------------- |
+| **Amazon Route 53**            |    **~$0.53**    | 1 Hosted Zone + free Alias `A` queries           |
+| **Amazon S3**                  |    **~$0.07**    | Tiered `dev`/`prod` lifecycle rules (`3d`–`90d`) |
+| **Amazon API Gateway**         |    **~$0.06**    | `50 rps` stage cap (`5 rps` on `/chat`)          |
+| **Amazon SES & DynamoDB**      |    **~$0.02**    | `PAY_PER_REQUEST` tables (zero idle cost)        |
+| **Amazon ECR**                 |    **~$0.01**    | `xgboost-cpu ~309 MB` + `countNumber = 1`        |
+| **Lambda, SNS & SQS FIFO**     |  **Free Tier**   | Within `1M` req & `400K` GB-s monthly tier       |
+| **CloudFront, ACM & Cognito**  |  **Free Tier**   | `PriceClass_100` CDN & free public ACM certs     |
+| **CloudWatch, X-Ray & Budget** |  **Free Tier**   | `7-day` log retention, `5%` X-Ray, `$5` cap      |
+| **Total Monthly AWS Bill**     | **~$0.85–$1.00** | **Combined Dev + Prod Serverless Footprint**     |
 
 ### External Services Breakdown
 
@@ -117,7 +117,7 @@ To maintain enterprise-grade security while sustaining a **`~$1.00/month`** run 
 #### 5. Why No Dedicated AWS RDS PostgreSQL Multi-AZ?
 
 - **The Problem:** The smallest production-capable RDS instance (`db.t4g.micro` Multi-AZ) costs **~$29.00/month**, plus storage and automated backup fees.
-- **The Solution:** We utilize **Aiven Managed PostgreSQL 16 Free Tier** (`1 vCPU`, `1 GB RAM`, `1 GB storage`, `pgvector` included). Environment isolation is achieved using PostgreSQL schemas (`DB_SCHEMA=dev` and `DB_SCHEMA=prod`) within a single database. Service hibernation is completely prevented by a daily synthetic E2E keep-alive workflow ([`.github/workflows/keepalive.yml`](file:///Users/venkat/workspace/gitRepos/cricscore/.github/workflows/keepalive.yml)), saving **~$35.00/month**.
+- **The Solution:** We utilize **Aiven Managed PostgreSQL 16 Free Tier** (`1 vCPU`, `1 GB RAM`, `1 GB storage`, `pgvector` included). Environment isolation is achieved using PostgreSQL schemas (`DB_SCHEMA=dev` and `DB_SCHEMA=prod`) within a single database. Service hibernation is completely prevented by a daily synthetic E2E keep-alive workflow ([`.github/workflows/keepalive.yml`](../.github/workflows/keepalive.yml)), saving **~$35.00/month**.
 
 #### 6. Why No Customer Managed KMS Keys (CMK)?
 
@@ -151,12 +151,12 @@ To maintain enterprise-grade security while sustaining a **`~$1.00/month`** run 
 
 ### 4.2 ML Container, Model Registry & DVC Governance
 
-- **Private Amazon ECR (`infra/terraform/ecr.tf`):**
+- **Private Amazon ECR (`infra/terraform/lambda.tf`):**
   - AWS Lambda requires container images in a same-account/region private ECR repo (`cricscoredev-ml-predict`, `cricscore-ml-predict`).
 - **CPU Image Slimming (`xgboost-cpu ~309 MB` in `apps/ml-engine/Dockerfile`):**
   - Standard Linux `xgboost` wheels bundle `345 MB` of NVIDIA CUDA libraries; switching to `xgboost-cpu` cuts image size by **55%** (`684 MB` $\rightarrow$ **`~309 MB`**).
   - Reduces combined Dev+Prod ECR storage from `$0.17/mo` to **`~$0.01/mo`** (`500 MB` Free Tier covers ~81% of total `~618 MB`).
-- **ECR Lifecycle Policy (`countNumber = 1` in `infra/terraform/ecr.tf`):**
+- **ECR Lifecycle Policy (`countNumber = 1` in `infra/terraform/lambda.tf`):**
   - Expires untagged images after **1 day** and retains strictly **1 active versioned image** (`countNumber = 1`) per repository.
 - **S3 Model Registry (`infra/terraform/s3_backups.tf`):**
   - Stores `live_win_predictor_model.joblib` (`~227 KB`, **XGBoost v2.2.0**), `model_manifest.json`, and `live_metadata.json` under `s3://<project>-match-backups-.../models/<version>/` for instant rollbacks and SHA-256 verification in `/tmp`.
@@ -166,12 +166,12 @@ To maintain enterprise-grade security while sustaining a **`~$1.00/month`** run 
 ### 4.3 Storage, Edge, DNS & Cost Guardrails
 
 - **Static App S3 Bucket (`infra/terraform/frontend.tf`):**
-  - Versioned `<project>-app-*` bucket behind CloudFront OAC; noncurrent object versions expire after **7 days**.
+  - Versioned `<project>-app-*` bucket behind CloudFront OAC; noncurrent object versions expire after **3 days (`dev`) / 7 days (`prod`)**.
 - **Access Logs S3 Bucket (`infra/terraform/kms_and_logging.tf`):**
-  - `<project>-app-logs-*` server access logs expire automatically after **30 days**.
+  - `<project>-app-logs-*` server access logs expire automatically after **7 days (`dev`) / 30 days (`prod`)**.
 - **Match Backups & Models Bucket (`infra/terraform/s3_backups.tf`):**
-  - Completed match JSON snapshots (`backups/*`) expire after **180 days**, while `models/*` artifacts are retained permanently.
-- **DynamoDB Connections (`infra/terraform/dynamodb.tf`):**
+  - Completed match JSON snapshots (`backups/*`) expire after **14 days (`dev`) / 90 days (`prod`)**, `reports/*` after **7d / 30d**, and `sboms/dev/*` after **30d**, while `models/*` and `sboms/releases/*` artifacts are retained permanently.
+- **DynamoDB Connections (`infra/terraform/database.tf`):**
   - `<project>-connections` uses `billing_mode = "PAY_PER_REQUEST"` (`~$0.01/mo` with zero idle cost).
 - **API Gateway Throttling (`infra/terraform/apigateway_http.tf`):**
   - Default stage cap of `50 rps` (`100` burst) and strict **`5 rps` (`10` burst)** cap on `/chat` and `/chat/summary` to prevent LLM token abuse.
@@ -199,7 +199,7 @@ aws ecr describe-images \
   --query "imageDetails[*].[imageTags[0],imageSizeInBytes]" \
   --output table
 
-# 3. Verify S3 lifecycle expiration policies (7d / 30d / 180d)
+# 3. Verify S3 lifecycle expiration policies (tiered dev/prod rules)
 for b in $(aws s3api list-buckets --query "Buckets[?starts_with(Name, 'cricscore')].Name" --output text); do
   echo "=== $b ==="
   aws s3api get-bucket-lifecycle-configuration --bucket "$b" \

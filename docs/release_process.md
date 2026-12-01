@@ -30,7 +30,7 @@ Every commit message and squash-merged PR title must use a Conventional Commit p
 | `build:` / `ci:` / `test:` / `style:` | **None** (Skips Release)          | ⚙️ CI / 🧪 Tests / 💅 Styles  |
 
 > [!NOTE]
-> If a push to `main` contains only `build:`, `ci:`, `test:`, or `style:` commits, Semantic Release exits cleanly without cutting a new tag or triggering `cd.yml`.
+> If a push to `main` contains only `build:`, `ci:`, `test:`, or `style:` commits, `cd.yml` still triggers after `CI` succeeds, and Semantic Release in `finalize_release` exits cleanly without cutting a new `v*` tag.
 
 ---
 
@@ -40,7 +40,7 @@ Every commit message and squash-merged PR title must use a Conventional Commit p
    - Pre-commit runs `lint-staged` (Prettier) and `gitleaks` on staged files (and refreshes dashboards only when Terraform/workflows/root packages change).
    - Pre-push runs changed-areas-only validation (`./infra/scripts/validate_local.sh --fast`). No version tags are created on feature branches.
 2. **Pull Request (`.github/workflows/ci.yml`):**
-   - Uses `dorny/paths-filter` to run only impacted validation suites while keeping all required branch-protection check names (`Lint & Test`, `Backend & Terraform Validation`, `Infrastructure & Secrets Security`, `CodeQL`) green, with a single consolidated Trivy scan.
+   - Uses `dorny/paths-filter` to run only impacted validation suites while keeping all required branch-protection check names (`Lint & Test`, `Backend & Terraform Validation`, `Python AI & ML Validation`, `Infrastructure & Secrets Security`, `Analyze Code (javascript-typescript)`, `Analyze Code (python)`) green, with a single consolidated Trivy scan.
 3. **Merge, Build-Once & DEV Deploy (`.github/workflows/ci.yml`):**
    - Merging to `main` runs `build_bundle`: hydrates Lambda dependencies and builds the environment-agnostic frontend bundle **once**, generates `SHA256SUMS.txt` + `manifest.json`, and archives the immutable bundle to `s3://<dev-backup-bucket>/builds/<short-sha>/`.
    - `deploy_dev` verifies SHA-256 checksums, runs `migrate.sh dev`, applies Terraform on `dev`, injects runtime `/env-config.js`, and syncs to S3/CloudFront.

@@ -7,7 +7,7 @@ This document defines the storage topology, retention lifecycle rules, and quota
 ## 🎯 1. Overview & Free-Tier Guardrails
 
 - **AWS Free Tier S3 Quota**: **5.0 GB** of Amazon S3 Standard Storage, **20,000 GET** requests, and **2,000 PUT** requests per month.
-- **Operating Target**: Keep total ongoing S3 storage across all buckets below **~500 MB (< 10% of Free Tier)** at **$0.00/month**.
+- **Operating Target**: Keep total ongoing S3 storage across all buckets below **~500 MB (< 10% of Free Tier)** (`~$0.07/month` including requests/overhead as part of CricScore's `~$1/month` combined AWS bill).
 - **Automated Safety Guardrail**: CloudWatch Metric Alarms actively monitor storage usage daily and trigger immediate SNS email alerts to `admin_email` if any S3 bucket crosses **4.5 GiB (90% capacity)**.
 
 ```
@@ -41,16 +41,16 @@ AWS Free Tier S3 Standard Storage (5.0 GB Total)
 
 Retention policies are intentionally differentiated based on **resource criticality** and **environment**. Dev environments clean up aggressively to eliminate test bloat, while Prod retains data with measured leniency for compliance and recovery.
 
-| Resource Category                | S3 Prefix / Path      | Criticality     | Dev Retention (Aggressive) | Prod Retention (Lenient)      | Rationale & Protection                                                                                  |
-| :------------------------------- | :-------------------- | :-------------- | :------------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------ |
-| **Playwright E2E Reports**       | `reports/playwright/` | 🟡 Low          | **7 Days**                 | **30 Days**                   | Ephemeral CI test results & HTML traces. `latest/` is overwritten on each deploy.                       |
-| **Match Event Backups**          | `backups/`            | 🟠 Medium       | **14 Days**                | **90 Days**                   | Raw JSON match state dumps from Lambda. Dev matches are disposable; Prod kept for quarterly recovery.   |
-| **Dev Post-Deploy SBOMs**        | `sboms/dev/`          | 🟠 Medium       | **30 Days**                | _N/A_                         | Generated only after successful DEV deployment in `ci.yml`; auto-expired after 30 days.                 |
-| **Prod Release SBOMs**           | `sboms/releases/`     | 🟢 High (Audit) | _N/A_                      | **Permanent (Never Expired)** | Generated only after successful PROD deployment in `cd.yml` & attached to GitHub release. ~300 KB each. |
-| **ML Model Registry**            | `models/`             | 🔴 Critical     | **Permanent**              | **Permanent (Never Expired)** | Serialized XGBoost model weights (`.joblib`), manifests, and metadata for live inference & rollbacks.   |
-| **Access Logs**                  | `*` (in logs bucket)  | 🟡 Low          | **7 Days**                 | **30 Days**                   | CloudFront CDN and S3 HTTP access logs used solely for short-term operational debugging.                |
-| **Noncurrent App Versions**      | `*` (in app bucket)   | 🟠 Medium       | **3 Days**                 | **7 Days**                    | Prior frontend static bundle versions retained briefly in case of an immediate UI rollback.             |
-| **Incomplete Multipart Uploads** | _All Buckets_         | ⚪ Waste        | **1 Day**                  | **7 Days**                    | Aborted uploads purged automatically to eliminate orphaned byte billing.                                |
+| Resource Category                | S3 Prefix / Path     | Criticality     | Dev Retention (Aggressive) | Prod Retention (Lenient)      | Rationale & Protection                                                                                  |
+| :------------------------------- | :------------------- | :-------------- | :------------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------ |
+| **Playwright E2E Reports**       | `reports/`           | 🟡 Low          | **7 Days**                 | **30 Days**                   | Ephemeral CI test results & HTML traces (`reports/playwright/latest/` is overwritten on each deploy).   |
+| **Match Event Backups**          | `backups/`           | 🟠 Medium       | **14 Days**                | **90 Days**                   | Raw JSON match state dumps from Lambda. Dev matches are disposable; Prod kept for quarterly recovery.   |
+| **Dev Post-Deploy SBOMs**        | `sboms/dev/`         | 🟠 Medium       | **30 Days**                | _N/A_                         | Generated only after successful DEV deployment in `ci.yml`; auto-expired after 30 days.                 |
+| **Prod Release SBOMs**           | `sboms/releases/`    | 🟢 High (Audit) | _N/A_                      | **Permanent (Never Expired)** | Generated only after successful PROD deployment in `cd.yml` & attached to GitHub release. ~300 KB each. |
+| **ML Model Registry**            | `models/`            | 🔴 Critical     | **Permanent**              | **Permanent (Never Expired)** | Serialized XGBoost model weights (`.joblib`), manifests, and metadata for live inference & rollbacks.   |
+| **Access Logs**                  | `*` (in logs bucket) | 🟡 Low          | **7 Days**                 | **30 Days**                   | CloudFront CDN and S3 HTTP access logs used solely for short-term operational debugging.                |
+| **Noncurrent App Versions**      | `*` (in app bucket)  | 🟠 Medium       | **3 Days**                 | **7 Days**                    | Prior frontend static bundle versions retained briefly in case of an immediate UI rollback.             |
+| **Incomplete Multipart Uploads** | _All Buckets_        | ⚪ Waste        | **1 Day**                  | **7 Days**                    | Aborted uploads purged automatically to eliminate orphaned byte billing.                                |
 
 ---
 
@@ -117,8 +117,8 @@ aws s3 cp s3://cricscore-match-backups-0dd0d65575f13cfa1e7a7f820d/models/v2.2.0/
 
 ---
 
-## 🔒 6. Zero-Cost Verification
+## 🔒 6. Free-Tier Quota Verification
 
-- **S3 Standard Storage**: Free up to 5 GB. Current usage: `< 0.3 GB` ($0.00).
-- **S3 Requests**: Free up to 2,000 PUT / 20,000 GET per month. Standard CI/CD operations utilize `< 300 requests/month` ($0.00).
-- **CloudWatch Alarms**: AWS Free Tier includes 10 standard metric alarms per month; CricScore utilizes 4 total ($0.00).
+- **S3 Standard Storage**: Free Tier covers up to 5 GB; current usage is `< 0.3 GB` (S3 requests/overhead contribute `~$0.07/month` to the `~$1/month` combined AWS bill).
+- **S3 Requests**: Free Tier covers up to 2,000 PUT / 20,000 GET per month; standard CI/CD operations utilize `< 300 requests/month`.
+- **CloudWatch Alarms**: AWS Free Tier includes 10 standard metric alarms per month; CricScore utilizes **8 total** (4 per environment: 2 Lambda error alarms + 2 S3 storage quota alarms).

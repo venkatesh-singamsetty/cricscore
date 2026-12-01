@@ -7,7 +7,7 @@
 ## 📁 Directory Layout
 
 - **`infra/terraform/` (`./infra/scripts/terraform.sh plan`):**
-  - Terraform (`>= 1.10`, `hashicorp/aws ~> 6.0`) HCL definitions provisioning Route 53, ACM, CloudFront, S3, Cognito, API Gateway, 9 Lambdas, SNS, SQS FIFO, DynamoDB, ECR, X-Ray, and AWS Budgets.
+  - Terraform (`>= 1.10`, `hashicorp/aws ~> 6.0, != 6.69.0`) HCL definitions provisioning Route 53, ACM, CloudFront, S3, Cognito, API Gateway, 9 Lambdas, SNS, SQS FIFO, DynamoDB, ECR, X-Ray, and AWS Budgets.
 - **`infra/database/` (`./infra/database/migrate.sh "$TF_DATABASE_URL" dev`):**
   - PostgreSQL 16 + `pgvector` schema (`schema.sql`) and idempotent migrations (`migrations/*.sql`, `migrate.sh`).
 - **`infra/scripts/` (`./infra/scripts/deploy.sh --env dev --use-local-env`):**

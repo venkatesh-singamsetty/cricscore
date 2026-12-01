@@ -137,9 +137,9 @@ CricScore uses the **Model Context Protocol (`@modelcontextprotocol/sdk`)** to s
 
 PostgreSQL's `pgvector` extension stores tournament rulebook embeddings inside the existing Aiven PostgreSQL instance, avoiding any separate paid vector database.
 
-- **Stage 1 — Admin PDF Upload (`POST /rules/upload` in `handlers/rulesHandler.js`):**
-  - Protected by Cognito JWT + `requireAdmin()`. Decodes the base64 PDF via `pdf-parse` and splits text on paragraph boundaries (`~1000` characters per chunk).
-- **Stage 2 — Scoped Transactional Replacement (`handlers/rulesHandler.js`):**
+- **Stage 1 — Admin PDF Upload (`POST /rules/upload` in `handlers/uploadRulesHandler.js`):**
+  - Protected by Cognito JWT + `requireAdmin()`. Decodes the base64 PDF via `pdf-parse` and splits text on paragraph boundaries (`~1000` characters per chunk). (Listing and deletion live in `handlers/listRulesHandler.js` and `handlers/deleteRulesHandler.js`.)
+- **Stage 2 — Scoped Transactional Replacement (`handlers/uploadRulesHandler.js`):**
   - Runs `DELETE FROM tournament_rules WHERE document_name = $1` inside a SQL transaction before inserting updated chunks for that specific PDF file.
 - **Stage 3 — Batch Embedding Generation (`config/llm.js`):**
   - Sends all text chunks in a single batched `fetch` request to `/embeddings` using `text-embedding-3-small` (`1536` dimensions).
@@ -152,14 +152,14 @@ PostgreSQL's `pgvector` extension stores tournament rulebook embeddings inside t
 
 ## 🔑 LLM Configuration & Retrieval Parameters
 
-| Setting / Variable    | Default Value                  | Purpose                                                    |
-| :-------------------- | :----------------------------- | :--------------------------------------------------------- |
-| `LLM_BASE_URL`        | `https://api.openai.com/v1`    | OpenAI/Groq-compatible base endpoint                       |
-| `LLM_API_KEY`         | `sk-proj-...` (`.env.local`)   | API key for chat & embeddings (`OPENAI_API_KEY` fallback)  |
-| `LLM_MODEL`           | `gpt-4o-mini`                  | Default chat model (switches to `llama-3.3-70b` on `groq`) |
-| `EMBEDDING_MODEL`     | `text-embedding-3-small`       | `1536`-d vector embeddings for `tournament_rules`          |
-| **Chunk / Top-K**     | `~1,000` chars / Top `8`       | Paragraph chunking & cosine similarity retrieval count     |
-| **Max Tokens / Temp** | `2,000` tokens (`0.1` / `0.5`) | `temp = 0.1` on tool routing, `0.5` on final synthesis     |
+| Setting / Variable    | Default Value                  | Purpose                                                                              |
+| :-------------------- | :----------------------------- | :----------------------------------------------------------------------------------- |
+| `LLM_BASE_URL`        | `https://api.openai.com/v1`    | OpenAI/Groq-compatible base endpoint                                                 |
+| `LLM_API_KEY`         | `sk-proj-...` (`.env.local`)   | API key for chat & embeddings (`OPENAI_API_KEY` fallback)                            |
+| `LLM_MODEL`           | `gpt-4o-mini`                  | Default chat model (`llama-3.3-70b-versatile` on Groq, `gemini-2.5-flash` on Gemini) |
+| `EMBEDDING_MODEL`     | `text-embedding-3-small`       | `1536`-d vector embeddings for `tournament_rules`                                    |
+| **Chunk / Top-K**     | `~1,000` chars / Top `8`       | Paragraph chunking & cosine similarity retrieval count                               |
+| **Max Tokens / Temp** | `2,000` tokens (`0.1` / `0.3`) | `temp = 0.1` on initial tool routing, `0.3` on follow-up / forced synthesis          |
 
 ```bash
 # Configure LLM credentials in .env.local (never committed to Git)
@@ -197,12 +197,12 @@ Because `POST /chat` is open to fans and guests without a Cognito sign-in wall, 
 - **2. SQL AST / Keyword Validator (`mcp/tools/executeSql.js` — `validateReadOnlySql`):**
   - Enforces a single `SELECT` or `WITH` statement and rejects semicolons, write/DDL verbs (`DROP`, `DELETE`, `UPDATE`, `INSERT`, `ALTER`), and `pg_sleep`/`dblink`.
 - **3. Read-Only DB Transaction (`mcp/tools/executeSql.js`):**
-  - Wraps every query in `BEGIN READ ONLY;`, enforces `SET LOCAL statement_timeout = 3000` (`3 seconds`), and finishes with `ROLLBACK;`.
-- **4. PII Column Redaction (`mcp/tools/executeSql.js` — `stripSensitiveColumns`):**
-  - Automatically strips `scorer_email`, `email`, and `user_email` from returned rows and truncates output at `25,000` characters (`MAX_ROWS = 100`).
+  - Wraps every query in `BEGIN READ ONLY;`, enforces `SET statement_timeout = 3000;` (`3 seconds`), and commits cleanly on read completion (`ROLLBACK;` on error).
+- **4. PII Column Redaction (`mcp/tools/executeSql.js`):**
+  - Strips `scorer_email` from returned rows and truncates JSON output at `25,000` characters (`apps/ai-service/cricscore_ai/repository.py` additionally caps rows at `MAX_ROWS = 10`).
 - **5. Schema Isolation (`config/db.js` — `setSearchPath`):**
   - Executes `SET search_path TO ${dbSchema}, public` so `dev`/`prod` tables stay isolated while `public.vector` (`<=>`) remains accessible.
-- **6. Admin JWT Guard on `/rules/*` (`infra/terraform/apigw.tf`, `config/auth.js`):**
+- **6. Admin JWT Guard on `/rules/*` (`infra/terraform/apigateway_http.tf`, `config/auth.js`):**
   - `POST /rules/upload`, `GET /rules`, and `DELETE /rules` require a valid Cognito JWT at API Gateway plus server-side `Admin` group or `ADMIN_REPORT_EMAIL` verification.
 
 ---
@@ -314,7 +314,7 @@ sequenceDiagram
   - **Fix:** `summaryHandler.js` reads authoritative `innings.overs` and `innings.balls` directly.
 - **17. SQL Result Truncation at 2,000 Chars:**
   - **Root Cause:** `execute_sql` truncated JSON output at 2,000 chars, hiding older matches.
-  - **Fix:** Increased `MAX_RESULT_CHARS` to `25,000` (`MAX_ROWS = 100`) in `executeSql.js`.
+  - **Fix:** Increased the JSON output cap to `25,000` characters in `executeSql.js`.
 - **18. Summary Race vs. SQS Buffer:**
   - **Root Cause:** Immediate summary call read pre-final-ball DB state while the final ball was in SQS FIFO.
   - **Fix:** Added a `2.5s` post-completion buffer + fallback to live client payload and deterministic POTM sync.
@@ -345,9 +345,8 @@ sequenceDiagram
 
 - **Persistent Local Memory:** Syncs conversation history to `localStorage` (`cricscore-chat-memory`) so chat context survives page refreshes.
 - **One-Click `[+] New Chat`:** Clears local chat memory and resets the conversation window instantly.
-- **Context-Aware Prompt Chips:** Surfaces 7 tailored quick-action chips (match stats, tournament rules, live weather report, and GitHub bug/feature reporting).
+- **Context-Aware Prompt Chips:** Surfaces 5 tailored quick-action chips (`QUICK_PROMPTS`: match stats, tournament rules, live weather report, and GitHub bug/feature reporting).
 - **Clickable Markdown & Citations:** Renders Markdown tables, `[Source: ...]` rulebook citations, and clickable GitHub Issue URLs (`target="_blank"`).
-- **Web Speech API Voice (TTS):** Includes a `Voice On/Off` toggle with a silent mobile Safari/iOS audio-context unlock utterance on user interaction.
 
 ---
 
@@ -365,7 +364,7 @@ sequenceDiagram
 ## 🧪 Verification Commands
 
 ```bash
-# 1. Run all chat-api MCP tool, summaryHandler, and auth unit tests (part of 376 total unit tests, plus 15 E2E tests)
+# 1. Run all chat-api MCP tool, summaryHandler, and auth unit tests (part of 409 total unit tests, plus 15 E2E tests)
 npm --prefix apps/backend test -- --run
 
 # 2. Run Python LangGraph multi-agent & evaluation suite

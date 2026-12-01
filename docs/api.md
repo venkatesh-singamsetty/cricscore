@@ -99,7 +99,7 @@ flowchart TD
 
 - **AI, RAG & ML Implementation Details (`ml-predict` & `chat-api`):**
   - `POST /match/predict` blends **XGBoost `v2.2.0`** live inference with Markov DP expected runs and the Duckworth-Lewis-Stern (DLS) par calculator.
-  - `POST /chat` executes read-only MCP tools (`execute_sql`, `search_rules`, `get_match_weather`, `create_github_issue`) under a `5 req/s` rate cap.
+  - `POST /chat` executes read-only MCP tools (`execute_sql`, `search_tournament_rules`, `get_match_weather`, `create_github_issue`) under a `5 req/s` rate cap.
   - `POST /chat/summary` injects a deterministic Player of the Match (POTM) points breakdown before generating or returning cached commentary.
   - `POST /rules/upload` chunks uploaded PDFs and generates `text-embedding-3-small` vectors stored in PostgreSQL `pgvector`.
 
@@ -169,13 +169,14 @@ curl -s "${API_URL}/match/<MATCH_ID>/details" | jq '.match'
 curl -s -X POST "${API_URL}/match/predict" \
   -H "Content-Type: application/json" \
   -d '{
-    "inningNumber": 2,
-    "totalRuns": 85,
-    "totalWickets": 3,
-    "overs": 10,
-    "balls": 0,
-    "totalOvers": 20,
-    "target": 165
+    "team1": "India",
+    "team2": "Australia",
+    "inning": 2,
+    "currentScore": 85,
+    "wicketsLost": 3,
+    "ballsBowled": 60,
+    "ballsLeft": 60,
+    "targetScore": 165
   }' | jq .
 
 # 5. Query Read-Only AI Chat

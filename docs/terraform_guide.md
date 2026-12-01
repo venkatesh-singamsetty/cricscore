@@ -90,7 +90,7 @@ All root configuration files live in `infra/terraform/` (with one-time state/DNS
   - **`environments/*.tfvars`:** Provides isolated `dev.tfvars` and `prod.tfvars` environment defaults.
 - **Serverless Compute & ML Container (`lambda.tf`):**
   - Provisions 8 Node.js 24 ZIP Lambdas (`modules/zip_lambda`) and 1 Python 3.12 Docker Lambda (`ml-predict` running `XGBoost v2.2.0`).
-  - Builds the CPU-only `xgboost-cpu ~309 MB` container image, enforces ECR lifecycle `countNumber = 1` (`< 0.62 GB` across `dev` + `prod`), and sets 7-day CloudWatch log retention.
+  - Builds the CPU-only `xgboost-cpu ~309 MB` container image and enforces ECR lifecycle `countNumber = 1` (`< 0.62 GB` across `dev` + `prod`). (7-day CloudWatch log retention for Lambda log groups is enforced post-apply via AWS CLI in `deploy.sh`, `ci.yml`, and `cd.yml`.)
 - **API Gateways & Auth (`apigateway_http.tf`, `apigateway_websocket.tf`, `cognito.tf`, `iam.tf`):**
   - **`apigateway_http.tf`:** API Gateway v2 HTTP API (`api.<domain>`), routes (`/matches`, `/match/*`, `/chat`, `/rules/upload`), Cognito JWT authorizer, and strict frontend CORS.
   - **`apigateway_websocket.tf`:** API Gateway v2 WebSocket API (`ws.<domain>`) with `$connect` and `$disconnect` routes (`prod` stage).
@@ -99,11 +99,11 @@ All root configuration files live in `infra/terraform/` (with one-time state/DNS
 - **Event Messaging & Storage (`messaging.tf`, `frontend.tf`, `s3_backups.tf`, `kms_and_logging.tf`):**
   - **`messaging.tf`:** SNS `match_events` topic, SQS FIFO `storage_buffer.fifo` queue (content-based deduplication, 1-day retention), and DynamoDB `connections` table (`PAY_PER_REQUEST`).
   - **`frontend.tf`:** Private S3 static SPA bucket, CloudFront CDN with Origin Access Control (OAC), ACM TLS 1.2+ certs, and Route 53 alias records.
-  - **`s3_backups.tf`:** Match JSON backups bucket (180-day lifecycle expiration, AES-256 encryption) and versioned ML model registry (`models/${var.ml_model_version}/`).
-  - **`kms_and_logging.tf`:** S3 access-logging bucket with public-access block and 30-day lifecycle expiration.
+  - **`s3_backups.tf`:** Match JSON backups bucket (tiered lifecycle expiration: `14d` dev / `90d` prod for `backups/`, `7d` dev / `30d` prod for `reports/`, `30d` for `sboms/dev/`, AES-256 encryption) and versioned ML model registry (`models/${var.ml_model_version}/`).
+  - **`kms_and_logging.tf`:** S3 access-logging bucket with public-access block and tiered lifecycle expiration (`7d` dev / `30d` prod).
 - **Observability & Cost Protection (`cost_budget.tf`, `xray.tf`):**
-  - **`cost_budget.tf`:** AWS Budgets monthly cost guardrail (`$5.00/month` limit) alerting `admin_email` at 80% (`$4.00`) spend.
-  - **`xray.tf`:** AWS X-Ray sampling rule (`cricscore-low-cost-sampling`) with `fixed_rate = 0.05` (5% sampling) and `reservoir_size = 1` (100% within Free Tier).
+  - **`cost_budget.tf`:** AWS Budgets monthly cost guardrail (`$5.00/month` limit) alerting `admin_email` at `100%` (`$5.00`) of actual spend.
+  - **`xray.tf`:** AWS X-Ray sampling rule (`${var.project_name}-sampling-rule`) with `fixed_rate = 0.05` (5% sampling) and `reservoir_size = 1` (100% within Free Tier).
 
 ---
 

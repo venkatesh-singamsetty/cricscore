@@ -1,6 +1,6 @@
 # 🔒 Security Audit Fixes & Hardening Log
 
-This document records the security vulnerabilities identified and remediated during the AI-platform and API security audit, along with their verification commands. All fixes are enforced by automated tests across the **376-test suite** (`151` Frontend + `121` Backend Vitest + `75` AI Service + `29` ML Engine Pytest) plus **`15` Playwright E2E tests**.
+This document records the security vulnerabilities identified and remediated during the AI-platform and API security audit, along with their verification commands. All fixes are enforced by automated tests across the **409-test suite** (`177` Frontend + `126` Backend Vitest + `77` AI Service + `29` ML Engine Pytest) plus **`15` Playwright E2E tests**.
 
 ---
 
@@ -42,7 +42,7 @@ flowchart TD
 
 ## 🐍 Python AI Service Hardening (`apps/ai-service`)
 
-- **Deterministic Routing & Bounded Specialists**: Built with Python 3.12 and LangGraph (`75` Pytest tests), enforcing parameterized read-only SQL queries and strict schema validation.
+- **Deterministic Routing & Bounded Specialists**: Built with Python 3.12 and LangGraph (`77` Pytest tests), enforcing parameterized read-only SQL queries and strict schema validation.
 - **Deterministic Post-Match Awards**: Player of the Match calculation is 100% deterministic via `computePlayerOfTheMatch` in `summaryHandler.js`, preventing LLM hallucination of match awards.
 - **Privacy-Safe Observability**: Optional LangSmith tracing is off by default with payload masking enabled when configured.
 
@@ -54,8 +54,7 @@ flowchart TD
   - **Current Posture**: Allows unauthenticated guest access by design, capped by API Gateway route throttling (`5 req/s`, `10` burst).
   - **Scale Recommendation**: Add AWS WAF rate-based rules if public bot traffic scales beyond API Gateway token-bucket limits.
 - **Database Role Separation (`execute_sql`):**
-  - **Current Posture**: Enforces regex AST pre-validation + `BEGIN READ ONLY` on the application database connection.
-  - **Scale Recommendation**: Provision a dedicated PostgreSQL `SELECT`-only database role for analytics queries.
+  - **Current Posture**: Enforces regex AST pre-validation + `BEGIN READ ONLY` alongside a dedicated least-privilege PostgreSQL `SELECT`-only role (`cricscore_ai_reader` provisioned in `infra/database/migrations/create_read_only_ai_role.sql`).
 - **CORS Policy (`chat-api`):**
   - **Current Posture**: Uses permissive CORS (`*`) for local and preview flexibility.
   - **Scale Recommendation**: Restrict `Access-Control-Allow-Origin` strictly to the production CloudFront domain.
@@ -65,10 +64,10 @@ flowchart TD
 ## ⚡ Runnable Security Verification Commands
 
 ```bash
-# 1. Run Backend security & unit tests (121 Vitest tests)
+# 1. Run Backend security & unit tests (126 Vitest tests)
 npm --prefix apps/backend test
 
-# 2. Run Python AI Service tests (75 Pytest tests)
+# 2. Run Python AI Service tests (77 Pytest tests)
 pytest apps/ai-service -q
 
 # 3. Run GitLeaks, Checkov, and Trivy locally via the validation script

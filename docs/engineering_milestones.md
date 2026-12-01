@@ -10,7 +10,7 @@ This document catalogs key architectural milestones and pull requests authored b
 
 ```mermaid
 flowchart TD
-    M1["PR #220 — DevSecOps CI/CD\n(GitLeaks, Trivy, CodeQL, 376 Unit + 15 E2E)"] --> M2["PR #235 — Multi-Cloud IaC\n(AWS + Aiven, ~$1/month, ECR countNumber = 1)"]
+    M1["PR #220 — DevSecOps CI/CD\n(GitLeaks, Trivy, CodeQL, 409 Unit + 15 E2E)"] --> M2["PR #235 — Multi-Cloud IaC\n(AWS + Aiven, ~$1/month, ECR countNumber = 1)"]
     M2 --> M3["PR #248 — Real-Time Fan-Out\n(WebSocket + SNS/SQS Dual Path)"]
     M3 --> M4["PR #261 — Hybrid Win Prediction\n(XGBoost v2.2.0 + Markov DP + DLS)"]
     M4 --> M5["PR #276 — Agentic AI & MCP\n(LangGraph + pgvector RAG)"]
@@ -29,7 +29,7 @@ flowchart TD
 | **[PR #261](https://github.com/venkatesh-singamsetty/cricscore/pull/261)** | **Dynamic ML Win Prediction** | Champion `XGBoost v2.2.0` (`xgboost-cpu ~309 MB`)          |
 | **[PR #248](https://github.com/venkatesh-singamsetty/cricscore/pull/248)** | **Real-Time Streaming**       | Serverless WebSocket + SNS/SQS FIFO dual fan-out           |
 | **[PR #235](https://github.com/venkatesh-singamsetty/cricscore/pull/235)** | **Multi-Cloud IaC & Cost**    | AWS + Aiven Terraform at `~$1/month` (`countNumber = 1`)   |
-| **[PR #220](https://github.com/venkatesh-singamsetty/cricscore/pull/220)** | **DevSecOps & Test Suite**    | 7-scanner CI gate + `376` unit & `15` E2E tests            |
+| **[PR #220](https://github.com/venkatesh-singamsetty/cricscore/pull/220)** | **DevSecOps & Test Suite**    | 7-scanner CI gate + `409` unit & `15` E2E tests            |
 
 ### Detailed Milestone Breakdown
 
@@ -55,7 +55,7 @@ flowchart TD
   - Enforced strict cost guardrails (**`~$1/month`** combined for Dev + Prod, ECR `countNumber = 1` retention) and full Checkov IaC compliance.
 - **7. [PR #220](https://github.com/venkatesh-singamsetty/cricscore/pull/220) (DevSecOps & Test Suite):**
   - Built end-to-end GitHub Actions CI/CD with GitLeaks, Checkov, Trivy, and CodeQL SAST.
-  - Established **`376` automated unit/integration tests** (`151` FE + `121` BE + `75` AI + `29` ML) and **`15` Playwright E2E browser tests**.
+  - Established the multi-layer automated test suite (now **`409` unit/integration tests**: `177` FE + `126` BE + `77` AI + `29` ML) and **`15` Playwright E2E browser tests**.
 
 ---
 
@@ -66,11 +66,11 @@ flowchart TD
 | **Total Monthly Cloud Cost** | **`~$1/month`** combined for Dev + Prod on AWS             |
 | **ML Inference Image**       | `xgboost-cpu` (`~309 MB`) with ECR `countNumber = 1`       |
 | **Champion Win-Prob Model**  | **`XGBoost v2.2.0`** (`Val AUC = 0.7723`, `Test = 0.7529`) |
-| **Automated Test Coverage**  | **`376`** unit/integration tests + **`15`** Playwright E2E |
+| **Automated Test Coverage**  | **`409`** unit/integration tests + **`15`** Playwright E2E |
 
 - **Cloud Cost Efficiency (`~$1/month`):** Route 53 Hosted Zone (`$0.50/mo`) + S3, ECR, and CloudWatch pennies across both `dev` and `prod`.
 - **Container & Registry Discipline:** `ml-predict` runs on `xgboost-cpu ~309 MB` with an automated ECR lifecycle policy (`countNumber = 1`) that purges untagged/superseded images.
-- **Multi-Layer Verification:** `151` Frontend Vitest + `121` Backend Vitest + `75` AI Service Pytest + `29` ML Engine Pytest = **`376` unit tests**, complemented by **`15` Playwright E2E tests**.
+- **Multi-Layer Verification:** `177` Frontend Vitest + `126` Backend Vitest + `77` AI Service Pytest + `29` ML Engine Pytest = **`409` unit tests**, complemented by **`15` Playwright E2E tests**.
 
 ---
 

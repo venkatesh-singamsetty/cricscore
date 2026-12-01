@@ -47,6 +47,21 @@ const ICONS = {
   sklearn: iconDataUri("scikitlearn.png"),
   mlflow: iconDataUri("mlflow.png"),
   xgboost: iconDataUri("xgboost.png"),
+  awsRoute53: iconDataUri("aws/route53.png"),
+  awsCloudFront: iconDataUri("aws/cloudfront.png"),
+  awsS3: iconDataUri("aws/s3.png"),
+  awsCognito: iconDataUri("aws/cognito.png"),
+  awsApiGw: iconDataUri("aws/apigateway.png"),
+  awsIam: iconDataUri("aws/iam.png"),
+  awsLambda: iconDataUri("aws/lambda.png"),
+  awsSns: iconDataUri("aws/sns.png"),
+  awsSqs: iconDataUri("aws/sqs.png"),
+  awsDynamoDb: iconDataUri("aws/dynamodb.png"),
+  awsEcr: iconDataUri("aws/ecr.png"),
+  awsSes: iconDataUri("aws/ses.png"),
+  awsCloudWatch: iconDataUri("aws/cloudwatch.png"),
+  awsXRay: iconDataUri("aws/xray.png"),
+  awsBudgets: iconDataUri("aws/budgets.png"),
 };
 
 const BASE_CSS = `
@@ -205,6 +220,31 @@ const BASE_CSS = `
   .l-green { background: #16a34a; } .l-green::after { border-left: 7px solid #16a34a; }
   .l-purple { background: #7c3aed; } .l-purple::after { border-left: 7px solid #7c3aed; }
   .l-slate { background: #475569; } .l-slate::after { border-left: 7px solid #475569; }
+  .arrow-v {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 4px 0;
+  }
+  .line-v {
+    width: 2px;
+    height: 18px;
+    position: relative;
+  }
+  .line-v::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: -4px;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+  }
+  .lv-blue { background: #2563eb; } .lv-blue::after { border-top: 7px solid #2563eb; }
+  .lv-orange { background: #ea580c; } .lv-orange::after { border-top: 7px solid #ea580c; }
+  .lv-green { background: #16a34a; } .lv-green::after { border-top: 7px solid #16a34a; }
+  .lv-purple { background: #7c3aed; } .lv-purple::after { border-top: 7px solid #7c3aed; }
+  .lv-slate { background: #475569; } .lv-slate::after { border-top: 7px solid #475569; }
 `;
 
 function arrowH(label, color = "blue", width = 62) {
@@ -212,6 +252,15 @@ function arrowH(label, color = "blue", width = 62) {
     <div class="arrow-h" style="width:${width}px">
       ${label ? `<span class="pill p-${color}">${label}</span>` : ""}
       <div class="line-h l-${color}"></div>
+    </div>
+  `;
+}
+
+function arrowV(label, color = "blue", height = 18) {
+  return `
+    <div class="arrow-v">
+      <div class="line-v lv-${color}" style="height:${height}px"></div>
+      ${label ? `<span class="pill p-${color}" style="margin-bottom:0">${label}</span>` : ""}
     </div>
   `;
 }
@@ -232,57 +281,77 @@ function diagram01() {
     </div>
 
     <!-- Tier 1: Edge & CDN -->
-    <div class="zone zone-blue" style="margin-bottom: 16px;">
-      <div class="zone-title zt-blue">1. Edge, DNS & Static SPA Delivery</div>
+    <div class="zone zone-blue">
+      <div class="zone-title zt-blue">1. Edge, DNS &amp; Static SPA Delivery</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="node" style="flex:1"><img class="node-img" src="${ICONS.users}"/><div><div class="n-title">Fans / Scorers / Admins</div><div class="n-sub">Web &amp; Mobile Browsers</div></div></div>
         ${arrowH("HTTPS", "blue", 64)}
-        <div class="node" style="flex:1"><div class="badge b-purple">53</div><div><div class="n-title">Route 53 + ACM</div><div class="n-sub">Custom Domains · TLS 1.3</div></div></div>
+        <div class="node" style="flex:1"><img class="node-img" src="${ICONS.awsRoute53}"/><div><div class="n-title">Route 53 + ACM</div><div class="n-sub">Custom Domains · TLS 1.3</div></div></div>
         ${arrowH("Origin", "blue", 64)}
-        <div class="node" style="flex:1"><div class="badge b-purple">CF</div><div><div class="n-title">CloudFront CDN + OAC</div><div class="n-sub">Global Edge Cache</div></div></div>
+        <div class="node" style="flex:1"><img class="node-img" src="${ICONS.awsCloudFront}"/><div><div class="n-title">CloudFront CDN + OAC</div><div class="n-sub">Global Edge Cache</div></div></div>
         ${arrowH("OAC", "blue", 58)}
-        <div class="node" style="flex:1"><div class="badge b-green">S3</div><div><div class="n-title">S3 Static SPA</div><div class="n-sub">React 19 + /env-config.js</div></div></div>
+        <div class="node" style="flex:1"><img class="node-img" src="${ICONS.awsS3}"/><div><div class="n-title">S3 Static SPA</div><div class="n-sub">React 19 + /env-config.js</div></div></div>
       </div>
     </div>
 
-    <!-- Middle 3-Column Grid: Auth/API -> Lambdas -> Data -->
-    <div style="display:grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 16px; margin-bottom: 16px;">
+    <!-- Tier 1 -> Tier 2 Connector -->
+    <div style="display:grid; grid-template-columns: 1fr 68px 1.2fr 68px 1fr; align-items:center; padding:2px 0;">
+      <div>${arrowV("REST / WebSocket + JWT", "orange", 18)}</div>
+      <div></div>
+      <div></div>
+      <div></div>
+      <div></div>
+    </div>
+
+    <!-- Middle 3-Column Flow: Auth/API -> Lambdas -> Data -->
+    <div style="display:grid; grid-template-columns: 1fr 68px 1.2fr 68px 1fr; align-items:center;">
       <!-- Tier 2: Auth & API Edge -->
-      <div class="zone zone-orange" style="display:flex; flex-direction:column; gap:10px;">
+      <div class="zone zone-orange" style="display:flex; flex-direction:column; gap:10px; height:100%;">
         <div class="zone-title zt-orange">2. Auth &amp; API Gateway Edge</div>
-        <div class="node"><div class="badge b-red">CG</div><div><div class="n-title">Amplify + Cognito Pool</div><div class="n-sub">Sign In · Guest Pre-Signup · RS256 JWT</div></div></div>
-        <div class="node"><div class="badge b-purple">API</div><div><div class="n-title">HTTP REST API Gateway</div><div class="n-sub">JWT Authorizer · 50 rps (5 rps /chat)</div></div></div>
-        <div class="node"><div class="badge b-purple">WS</div><div><div class="n-title">WebSocket API Gateway</div><div class="n-sub">onconnect / ondisconnect / @connections</div></div></div>
-        <div class="node"><div class="badge b-red">IAM</div><div><div class="n-title">Least-Privilege IAM + OIDC</div><div class="n-sub">Keyless GitHub Actions STS Auth</div></div></div>
+        <div class="node"><img class="node-img" src="${ICONS.awsCognito}"/><div><div class="n-title">Amplify + Cognito Pool</div><div class="n-sub">Sign In · Guest Pre-Signup · RS256 JWT</div></div></div>
+        <div class="node"><img class="node-img" src="${ICONS.awsApiGw}"/><div><div class="n-title">HTTP REST API Gateway</div><div class="n-sub">JWT Authorizer · 50 rps (5 rps /chat)</div></div></div>
+        <div class="node"><img class="node-img" src="${ICONS.awsApiGw}"/><div><div class="n-title">WebSocket API Gateway</div><div class="n-sub">onconnect / ondisconnect / @connections</div></div></div>
+        <div class="node"><img class="node-img" src="${ICONS.awsIam}"/><div><div class="n-title">Least-Privilege IAM + OIDC</div><div class="n-sub">Keyless GitHub Actions STS Auth</div></div></div>
       </div>
+
+      <div style="display:flex; justify-content:center;">${arrowH("Invoke", "purple", 58)}</div>
 
       <!-- Tier 3: Serverless Compute -->
-      <div class="zone zone-purple" style="display:flex; flex-direction:column; gap:10px;">
-        <div class="zone-title zt-purple">3. Serverless Compute (9 AWS Lambdas)</div>
-        <div class="node"><div class="badge b-orange">&lambda;</div><div><div class="n-title">score-update + broadcaster + storage-worker</div><div class="n-sub">SNS (&lt;1s WS push) + SQS FIFO (ordered ACID writes)</div></div></div>
-        <div class="node"><div class="badge b-orange">&lambda;</div><div><div class="n-title">match-api</div><div class="n-sub">Match CRUD · Admin RBAC · SES Scorecards · S3 Backups</div></div></div>
-        <div class="node"><div class="badge b-orange">&lambda;</div><div><div class="n-title">chat-api (4-Agent MCP)</div><div class="n-sub">Read-Only SQL · pgvector RAG · Weather · GitHub Issues</div></div></div>
-        <div class="node"><div class="badge b-orange">&lambda;</div><div><div class="n-title">ml-predict (Container Lambda)</div><div class="n-sub">Python 3.12 · XGBoost v2.2.0 + Markov DP + DLS</div></div></div>
+      <div class="zone zone-purple" style="display:flex; flex-direction:column; gap:8px; height:100%; justify-content:space-between;">
+        <div class="zone-title zt-purple" style="margin-bottom:2px;">3. Serverless Compute (9 AWS Lambdas)</div>
+        <div class="node" style="padding:8px 11px;"><img class="node-img" src="${ICONS.awsLambda}"/><div><div class="n-title">score-update · broadcaster · storage-worker (3)</div><div class="n-sub">SNS (&lt;1s WS push) + SQS FIFO (ordered ACID writes)</div></div></div>
+        <div class="node" style="padding:8px 11px;"><img class="node-img" src="${ICONS.awsLambda}"/><div><div class="n-title">match-api (1)</div><div class="n-sub">Match CRUD · Admin RBAC · SES Scorecards · S3 Backups</div></div></div>
+        <div class="node" style="padding:8px 11px;"><img class="node-img" src="${ICONS.awsLambda}"/><div><div class="n-title">chat-api (1 · 4-Agent MCP)</div><div class="n-sub">Read-Only SQL · pgvector RAG · Weather · GitHub Issues</div></div></div>
+        <div class="node" style="padding:8px 11px;"><img class="node-img" src="${ICONS.awsLambda}"/><div><div class="n-title">ml-predict (1 · Container Lambda)</div><div class="n-sub">Python 3.12 · XGBoost v2.2.0 + Markov DP + DLS</div></div></div>
+        <div class="node" style="padding:8px 11px;"><img class="node-img" src="${ICONS.awsLambda}"/><div><div class="n-title">onconnect · ondisconnect · cognito-presignup (3)</div><div class="n-sub">WebSocket DynamoDB Socket Lifecycle &amp; Guest Auto-Confirm</div></div></div>
       </div>
 
-      <!-- Tier 4: Data, Registries & Email -->
-      <div class="zone zone-green" style="display:flex; flex-direction:column; gap:10px;">
-        <div class="zone-title zt-green">4. Data, Registries &amp; Delivery</div>
-        <div class="node"><img class="node-img" src="${ICONS.postgres}"/><div><div class="n-title">Aiven PostgreSQL 16 + pgvector</div><div class="n-sub">dev/prod Schemas · HNSW Rulebook Vectors</div></div></div>
-        <div class="node"><div class="badge b-blue">DB</div><div><div class="n-title">DynamoDB (On-Demand)</div><div class="n-sub">Active WebSocket Connection Registry</div></div></div>
-        <div class="node"><div class="badge b-green">S3</div><div><div class="n-title">S3 Backups + ML Registry + ECR</div><div class="n-sub">Match JSON · models/v2.2.0 · 1 ECR Image (~309 MB)</div></div></div>
-        <div class="node"><div class="badge b-blue">SES</div><div><div class="n-title">Amazon SES</div><div class="n-sub">Automated Post-Match HTML Scorecards</div></div></div>
+      <div style="display:flex; justify-content:center;">${arrowH("Persist", "green", 58)}</div>
+
+      <!-- Tier 4: Data, Messaging, Registries & External APIs -->
+      <div class="zone zone-green" style="display:flex; flex-direction:column; gap:7px; height:100%; justify-content:space-between;">
+        <div class="zone-title zt-green" style="margin-bottom:2px;">4. Data, Messaging &amp; External APIs</div>
+        <div class="node" style="padding:7px 10px;"><img class="node-img" src="${ICONS.postgres}"/><div><div class="n-title">Aiven PostgreSQL 16 + pgvector</div><div class="n-sub">dev/prod Schemas · HNSW Rulebook Vectors</div></div></div>
+        <div class="node" style="padding:7px 10px;"><img class="node-img" src="${ICONS.awsSqs}"/><div><div class="n-title">Amazon SNS + SQS FIFO</div><div class="n-sub">match-events · storage-buffer.fifo</div></div></div>
+        <div class="node" style="padding:7px 10px;"><img class="node-img" src="${ICONS.awsDynamoDb}"/><div><div class="n-title">DynamoDB (On-Demand)</div><div class="n-sub">Active WebSocket Connection Registry</div></div></div>
+        <div class="node" style="padding:7px 10px;"><img class="node-img" src="${ICONS.awsS3}"/><div><div class="n-title">S3 Backups · ML Registry · ECR · SES</div><div class="n-sub">Match JSON · models/v2.2.0 · 1 ECR (~309 MB) · Email</div></div></div>
+        <div class="node" style="padding:7px 10px;"><img class="node-img" src="${ICONS.openai}"/><div><div class="n-title">External AI &amp; Public APIs</div><div class="n-sub">OpenAI LLM/Embeddings · Open-Meteo · GitHub API</div></div></div>
       </div>
+    </div>
+
+    <!-- Tier 3 -> Tier 5 Connector -->
+    <div style="display:flex; justify-content:center; padding:2px 0;">
+      ${arrowV("Structured Logs · 5% X-Ray Traces · Error & Storage Alarms", "slate", 18)}
     </div>
 
     <!-- Tier 5: Observability & Cost -->
     <div class="zone zone-slate">
       <div class="zone-title zt-slate">5. Observability, Tracing &amp; Cost Guardrails</div>
       <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
-        <div class="node"><div class="badge b-pink">CW</div><div><div class="n-title">CloudWatch Logs</div><div class="n-sub">7-Day Retention Cap</div></div></div>
-        <div class="node"><div class="badge b-blue">XR</div><div><div class="n-title">AWS X-Ray</div><div class="n-sub">5% Active Trace Sampling</div></div></div>
-        <div class="node"><div class="badge b-pink">AL</div><div><div class="n-title">Error Alarms + SNS</div><div class="n-sub">Real-Time Failure Alerts</div></div></div>
-        <div class="node"><div class="badge b-green">$1</div><div><div class="n-title">AWS Budgets</div><div class="n-sub">~$1/mo Dev+Prod Ceiling</div></div></div>
+        <div class="node"><img class="node-img" src="${ICONS.awsCloudWatch}"/><div><div class="n-title">CloudWatch Logs</div><div class="n-sub">7-Day Retention Cap</div></div></div>
+        <div class="node"><img class="node-img" src="${ICONS.awsXRay}"/><div><div class="n-title">AWS X-Ray</div><div class="n-sub">5% Active Trace Sampling</div></div></div>
+        <div class="node"><img class="node-img" src="${ICONS.awsSns}"/><div><div class="n-title">8 Alarms + SNS</div><div class="n-sub">Lambda Errors · 4.5 GiB S3 Quota</div></div></div>
+        <div class="node"><img class="node-img" src="${ICONS.awsBudgets}"/><div><div class="n-title">AWS Budgets</div><div class="n-sub">$5/mo Alert (~$1/mo Actual)</div></div></div>
       </div>
     </div>
   </div>
@@ -300,15 +369,35 @@ function diagram02() {
       <div class="subtitle">Decouples &lt;1s WebSocket fan-out from ordered ACID PostgreSQL persistence</div>
     </div>
 
-    <div style="display:flex; align-items:center; gap: 12px;">
+    <div style="display:flex; align-items:center; gap: 0;">
       <!-- Ingress -->
       <div style="display:flex; align-items:center; gap: 4px; flex-shrink:0;">
-        <div class="node-v" style="width:108px; padding:10px 6px;"><img class="node-img" src="${ICONS.mobile}"/><div class="n-title">Scorer</div><div class="n-sub">Ball / Undo</div></div>
-        ${arrowH("1. Ball", "orange", 46)}
-        <div class="node-v" style="width:132px; padding:10px 6px;"><div class="badge b-purple">API</div><div class="n-title">HTTP API</div><div class="n-sub">POST /update-score</div></div>
-        ${arrowH("2. Invoke", "orange", 56)}
-        <div class="node-v" style="width:124px; padding:10px 6px;"><div class="badge b-orange">&lambda;</div><div class="n-title">score-update</div><div class="n-sub">200 OK (~30ms)</div></div>
+        <div class="node-v" style="width:98px; padding:10px 6px;"><img class="node-img" src="${ICONS.mobile}"/><div class="n-title">Scorer</div><div class="n-sub">Ball / Undo</div></div>
+        ${arrowH("1. Ball", "orange", 44)}
+        <div class="node-v" style="width:122px; padding:10px 6px;"><img class="node-img" src="${ICONS.awsApiGw}"/><div class="n-title">HTTP API</div><div class="n-sub">POST /update-score</div></div>
+        ${arrowH("2. Invoke", "orange", 52)}
+        <div class="node-v" style="width:112px; padding:10px 6px;"><img class="node-img" src="${ICONS.awsLambda}"/><div class="n-title">score-update</div><div class="n-sub">200 OK (~30ms)</div></div>
       </div>
+
+      <!-- Diverging Fan-Out Arrows (3a. Publish & 3b. Enqueue) -->
+      <svg width="86" height="240" viewBox="0 0 86 240" style="flex-shrink:0; overflow:visible;">
+        <defs>
+          <marker id="ah-blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,1 L8,4 L0,7 Z" fill="#2563eb"/>
+          </marker>
+          <marker id="ah-green" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,1 L8,4 L0,7 Z" fill="#16a34a"/>
+          </marker>
+        </defs>
+        <!-- Upper Blue Branch: 3a. Publish -->
+        <path d="M 0 120 C 28 120, 32 54, 82 54" fill="none" stroke="#2563eb" stroke-width="2.5" marker-end="url(#ah-blue)"/>
+        <rect x="6" y="34" width="66" height="18" rx="9" fill="#dbeafe"/>
+        <text x="39" y="46" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8">3a. Publish</text>
+        <!-- Lower Green Branch: 3b. Enqueue -->
+        <path d="M 0 120 C 28 120, 32 186, 82 186" fill="none" stroke="#16a34a" stroke-width="2.5" marker-end="url(#ah-green)"/>
+        <rect x="4" y="192" width="70" height="18" rx="9" fill="#dcfce7"/>
+        <text x="39" y="204" text-anchor="middle" font-size="10" font-weight="700" fill="#15803d">3b. Enqueue</text>
+      </svg>
 
       <!-- Dual Parallel Paths -->
       <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:14px;">
@@ -316,14 +405,14 @@ function diagram02() {
         <div class="zone zone-blue" style="padding:12px 14px;">
           <div class="zone-title zt-blue">Fast Path: Ephemeral &lt;1s Live Broadcast (Zero DB Wait)</div>
           <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
-            <div class="node-v" style="flex:1; min-width:0; padding:10px 6px;"><div class="badge b-pink">SNS</div><div class="n-title">SNS</div><div class="n-sub">match-events</div></div>
-            ${arrowH("Trigger", "blue", 46)}
-            <div class="node-v" style="flex:1; min-width:0; padding:10px 6px;"><div class="badge b-orange">&lambda;</div><div class="n-title">broadcaster</div><div class="n-sub">Fan-Out</div></div>
-            ${arrowH("Lookup", "blue", 46)}
-            <div class="node-v" style="flex:1; min-width:0; padding:10px 6px;"><div class="badge b-blue">DB</div><div class="n-title">DynamoDB</div><div class="n-sub">Sockets</div></div>
-            ${arrowH("Push", "blue", 42)}
-            <div class="node-v" style="flex:1; min-width:0; padding:10px 6px;"><div class="badge b-purple">WS</div><div class="n-title">WS API</div><div class="n-sub">@connections</div></div>
-            ${arrowH("Stream", "blue", 46)}
+            <div class="node-v" style="flex:1; min-width:0; padding:10px 6px;"><img class="node-img" src="${ICONS.awsSns}"/><div class="n-title">SNS</div><div class="n-sub">match-events</div></div>
+            ${arrowH("4a. Trigger", "blue", 56)}
+            <div class="node-v" style="flex:1; min-width:0; padding:10px 6px;"><img class="node-img" src="${ICONS.awsLambda}"/><div class="n-title">broadcaster</div><div class="n-sub">Fan-Out</div></div>
+            ${arrowH("5a. Lookup", "blue", 58)}
+            <div class="node-v" style="flex:1; min-width:0; padding:10px 6px;"><img class="node-img" src="${ICONS.awsDynamoDb}"/><div class="n-title">DynamoDB</div><div class="n-sub">connections</div></div>
+            ${arrowH("6a. Push", "blue", 50)}
+            <div class="node-v" style="flex:1; min-width:0; padding:10px 6px;"><img class="node-img" src="${ICONS.awsApiGw}"/><div class="n-title">WS API</div><div class="n-sub">@connections</div></div>
+            ${arrowH("7a. Stream", "blue", 58)}
             <div class="node-v" style="flex:1; min-width:0; padding:10px 6px;"><img class="node-img" src="${ICONS.users}"/><div class="n-title">Viewers</div><div class="n-sub">Live UI</div></div>
           </div>
         </div>
@@ -332,11 +421,11 @@ function diagram02() {
         <div class="zone zone-green" style="padding:12px 14px;">
           <div class="zone-title zt-green">Safe Path: Guaranteed Ordered ACID Persistence</div>
           <div style="display:flex; align-items:center; gap:8px;">
-            <div class="node-v" style="flex:1; min-width:0; padding:10px 8px;"><div class="badge b-pink">SQS</div><div class="n-title">Amazon SQS FIFO</div><div class="n-sub">storage-buffer.fifo (matchId)</div></div>
-            ${arrowH("Poll (batch=1)", "green", 82)}
-            <div class="node-v" style="flex:1; min-width:0; padding:10px 8px;"><div class="badge b-orange">&lambda;</div><div class="n-title">storage-worker</div><div class="n-sub">Chronological ACID Txn</div></div>
-            ${arrowH("Persist", "green", 64)}
-            <div class="node-v" style="flex:1.15; min-width:0; padding:10px 8px;"><img class="node-img" src="${ICONS.postgres}"/><div class="n-title">Aiven PostgreSQL 16</div><div class="n-sub">matches · innings · balls · undo</div></div>
+            <div class="node-v" style="flex:1; min-width:0; padding:10px 8px;"><img class="node-img" src="${ICONS.awsSqs}"/><div class="n-title">Amazon SQS FIFO</div><div class="n-sub">storage-buffer.fifo (matchId)</div></div>
+            ${arrowH("4b. Poll (batch=1)", "green", 96)}
+            <div class="node-v" style="flex:1; min-width:0; padding:10px 8px;"><img class="node-img" src="${ICONS.awsLambda}"/><div class="n-title">storage-worker</div><div class="n-sub">Chronological ACID Txn</div></div>
+            ${arrowH("5b. Persist", "green", 68)}
+            <div class="node-v" style="flex:1.15; min-width:0; padding:10px 8px;"><img class="node-img" src="${ICONS.postgres}"/><div class="n-title">Aiven PostgreSQL 16</div><div class="n-sub">matches · innings · ball_events · undo</div></div>
           </div>
         </div>
       </div>
@@ -356,20 +445,23 @@ function diagram03Rag() {
       <div class="subtitle">PostgreSQL pgvector HNSW cosine search · 100% env-driven OpenAI-compatible embeddings</div>
     </div>
 
-    <div style="display:flex; flex-direction:column; gap:16px;">
+    <div style="display:flex; flex-direction:column; gap:2px;">
       <!-- Row 1: Ingestion -->
       <div class="zone zone-orange">
         <div class="zone-title zt-orange">1. Admin PDF Ingestion Path (POST /rules/upload · Cognito Admin JWT)</div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
           <div class="node-v" style="flex:1"><img class="node-img" src="${ICONS.mobile}"/><div class="n-title">Admin Upload</div><div class="n-sub">Rulebook PDF</div></div>
           ${arrowH("Admin JWT", "orange", 74)}
-          <div class="node-v" style="flex:1"><div class="badge b-orange">&lambda;</div><div class="n-title">uploadRulesHandler</div><div class="n-sub">pdf-parse · ~1k Chars</div></div>
+          <div class="node-v" style="flex:1"><img class="node-img" src="${ICONS.awsLambda}"/><div class="n-title">uploadRulesHandler</div><div class="n-sub">pdf-parse · ~1k Chars</div></div>
           ${arrowH("Batch Chunks", "orange", 86)}
           <div class="node-v" style="flex:1"><img class="node-img" src="${ICONS.openai}"/><div class="n-title">Embeddings API</div><div class="n-sub">text-embedding-3-small (1536-d)</div></div>
           ${arrowH("1536-d Vectors", "green", 92)}
           <div class="node-v" style="flex:1.15"><img class="node-img" src="${ICONS.postgres}"/><div class="n-title">PostgreSQL pgvector</div><div class="n-sub">tournament_rules (document_name, chunk_text)</div></div>
         </div>
       </div>
+
+      <!-- Connector: pgvector feeds HNSW Search -->
+      ${arrowV("Indexed 1536-d Vectors (HNSW vector_cosine_ops) feed Live Retrieval", "green", 18)}
 
       <!-- Row 2: Retrieval & Grounded Answer -->
       <div class="zone zone-purple">
@@ -400,33 +492,52 @@ function diagram04Ai() {
       <div class="subtitle">chat-api Lambda · Strict read-only guardrails &amp; credential isolation via InMemoryTransport</div>
     </div>
 
-    <div style="display:grid; grid-template-columns: 1.05fr 1.35fr 1.15fr; gap: 16px; align-items: stretch;">
-      <!-- Left: Orchestration -->
-      <div class="zone zone-orange" style="display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
-        <div class="zone-title zt-orange">1. Ingress &amp; Guardrails (chat-api)</div>
+    <div style="display:flex; align-items:stretch; gap: 0;">
+      <!-- Left: Sequential Orchestration Flow -->
+      <div class="zone zone-orange" style="width:355px; flex-shrink:0; display:flex; flex-direction:column; justify-content:space-between; gap:2px;">
+        <div class="zone-title zt-orange" style="margin-bottom:6px;">1. Ingress, Guardrails &amp; MCP Hub (chat-api)</div>
         <div class="node"><img class="node-img" src="${ICONS.chat}"/><div><div class="n-title">Fan / Scorer Chat UI</div><div class="n-sub">POST /chat (5 rps API GW Throttle)</div></div></div>
+        ${arrowV("1. Enforce Guardrails", "orange", 12)}
         <div class="node"><img class="node-img" src="${ICONS.shield}"/><div><div class="n-title">Security Guardrails</div><div class="n-sub">Read-Only SQL · PII Strip · 1-Issue Cap</div></div></div>
-        <div class="node"><img class="node-img" src="${ICONS.robot}"/><div><div class="n-title">Agent Supervisor</div><div class="n-sub">Live Match Context + Tool Routing</div></div></div>
+        ${arrowV("2. Inject Live Match Context", "orange", 12)}
+        <div class="node"><img class="node-img" src="${ICONS.robot}"/><div><div class="n-title">Agent Supervisor</div><div class="n-sub">Tool Routing &amp; Evidence Synthesis</div></div></div>
+        ${arrowV("3. Reason ⮂ Tool Calls", "purple", 12)}
         <div class="node"><img class="node-img" src="${ICONS.openai}"/><div><div class="n-title">OpenAI-Compatible LLM</div><div class="n-sub">gpt-4o-mini (100% Env-Driven)</div></div></div>
-        <div class="node"><img class="node-img" src="${ICONS.mcp}"/><div><div class="n-title">In-Memory MCP Hub</div><div class="n-sub">Isolates DB/GitHub Secrets from LLM</div></div></div>
+        ${arrowV("4. Isolate Credentials", "purple", 12)}
+        <div class="node"><img class="node-img" src="${ICONS.mcp}"/><div><div class="n-title">In-Memory MCP Hub</div><div class="n-sub">InMemoryTransport (DB/GH Secrets Isolated)</div></div></div>
       </div>
 
-      <!-- Center: 4 Specialist MCP Tools -->
-      <div class="zone zone-purple" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
-        <div class="zone-title zt-purple">2. Specialist MCP Tools</div>
-        <div class="node"><img class="node-img" src="${ICONS.stats}"/><div><div class="n-title">Match Stats Agent</div><div class="n-sub">execute_sql · Parameterized Read-Only SELECT</div></div></div>
-        <div class="node"><img class="node-img" src="${ICONS.rules}"/><div><div class="n-title">Tournament Rules Agent</div><div class="n-sub">search_tournament_rules · pgvector Top-8 RAG</div></div></div>
-        <div class="node"><img class="node-img" src="${ICONS.weather}"/><div><div class="n-title">Weather Specialist Agent</div><div class="n-sub">get_match_weather · Hourly Rain &amp; DLS Advisories</div></div></div>
-        <div class="node"><img class="node-img" src="${ICONS.issue}"/><div><div class="n-title">GitHub Issue Agent</div><div class="n-sub">create_github_issue · 2-Step User Confirmation</div></div></div>
+      <!-- Connector: MCP Hub -> Specialist Agents -->
+      <div style="display:flex; align-items:center; justify-content:center; width:78px; flex-shrink:0;">
+        ${arrowH("5. Dispatch", "purple", 70)}
       </div>
 
-      <!-- Right: Backing Data Stores & APIs -->
-      <div class="zone zone-green" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
-        <div class="zone-title zt-green">3. Backing Data Stores &amp; APIs</div>
-        <div class="node"><img class="node-img" src="${ICONS.postgres}"/><div><div class="n-title">Aiven PostgreSQL 16</div><div class="n-sub">3s BEGIN READ ONLY Transaction</div></div></div>
-        <div class="node"><img class="node-img" src="${ICONS.dbSearch}"/><div><div class="n-title">PostgreSQL pgvector</div><div class="n-sub">HNSW Cosine Similarity Index</div></div></div>
-        <div class="node"><img class="node-img" src="${ICONS.openmeteo}"/><div><div class="n-title">Open-Meteo API</div><div class="n-sub">Free Keyless Geocoding &amp; Forecast</div></div></div>
-        <div class="node"><img class="node-img" src="${ICONS.github}"/><div><div class="n-title">GitHub REST API</div><div class="n-sub">venkatesh-singamsetty/cricscore Issues</div></div></div>
+      <!-- Right: 4 Specialist MCP Tools -> 1-to-1 Backing Data Stores -->
+      <div class="zone zone-purple" style="flex:1; display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div class="zone-title zt-purple" style="margin-bottom:0;">2. Specialist MCP Tools</div>
+          <div class="zone-title zt-green" style="margin-bottom:0;">3. Backing Data Stores &amp; APIs</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="node" style="flex:1.15"><img class="node-img" src="${ICONS.stats}"/><div><div class="n-title">Match Stats Agent</div><div class="n-sub">execute_sql · Read-Only SELECT</div></div></div>
+          ${arrowH("3s Read-Only", "green", 82)}
+          <div class="node" style="flex:1"><img class="node-img" src="${ICONS.postgres}"/><div><div class="n-title">Aiven PostgreSQL 16</div><div class="n-sub">BEGIN READ ONLY Txn</div></div></div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="node" style="flex:1.15"><img class="node-img" src="${ICONS.rules}"/><div><div class="n-title">Tournament Rules Agent</div><div class="n-sub">search_tournament_rules · RAG</div></div></div>
+          ${arrowH("Top-8 HNSW", "green", 82)}
+          <div class="node" style="flex:1"><img class="node-img" src="${ICONS.dbSearch}"/><div><div class="n-title">PostgreSQL pgvector</div><div class="n-sub">Cosine Similarity Index</div></div></div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="node" style="flex:1.15"><img class="node-img" src="${ICONS.weather}"/><div><div class="n-title">Weather Specialist Agent</div><div class="n-sub">get_match_weather · DLS Advisories</div></div></div>
+          ${arrowH("Forecast API", "blue", 82)}
+          <div class="node" style="flex:1"><img class="node-img" src="${ICONS.openmeteo}"/><div><div class="n-title">Open-Meteo API</div><div class="n-sub">Free Keyless Weather</div></div></div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="node" style="flex:1.15"><img class="node-img" src="${ICONS.issue}"/><div><div class="n-title">GitHub Issue Agent</div><div class="n-sub">create_github_issue · 2-Step Confirm</div></div></div>
+          ${arrowH("POST /issues", "slate", 82)}
+          <div class="node" style="flex:1"><img class="node-img" src="${ICONS.github}"/><div><div class="n-title">GitHub REST API</div><div class="n-sub">cricscore Repo Issues</div></div></div>
+        </div>
       </div>
     </div>
   </div>
@@ -444,7 +555,7 @@ function diagram05Mlops() {
       <div class="subtitle">Cricsheet DVC → 8-Model MLflow Benchmark → S3/ECR Registries → Hybrid XGBoost + Markov DP + DLS</div>
     </div>
 
-    <div style="display:flex; flex-direction:column; gap:16px;">
+    <div style="display:flex; flex-direction:column; gap:2px;">
       <!-- Row 1: Offline Training & Registry -->
       <div class="zone zone-purple">
         <div class="zone-title zt-purple">1. Offline Training, Experiment Tracking &amp; CI Quality Gate (mlops-pipeline.yml)</div>
@@ -461,18 +572,23 @@ function diagram05Mlops() {
         </div>
       </div>
 
-      <!-- Row 2: Registries & Real-Time Serving -->
+      <!-- Connector: Promoted Champion -> S3 + ECR Registries -->
+      ${arrowV("CI Gate Passed → Upload .joblib + SHA-256 to S3 &amp; Push xgboost-cpu Image to ECR", "green", 18)}
+
+      <!-- Row 2: Dual Registries -> Real-Time Serving -->
       <div class="zone zone-green">
-        <div class="zone-title zt-green">2. Artifact Registries &amp; Real-Time Hybrid Lambda Inference (POST /match/predict)</div>
+        <div class="zone-title zt-green">2. Decoupled Registries &amp; Real-Time Hybrid Lambda Inference (POST /match/predict)</div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-          <div class="node-v" style="flex:1.1"><div class="badge b-green">S3</div><div class="n-title">S3 Model Registry</div><div class="n-sub">models/v2.2.0 (.joblib + SHA-256)</div></div>
-          ${arrowH("Verify /tmp", "green", 76)}
-          <div class="node-v" style="flex:1.1"><div class="badge b-orange">ECR</div><div class="n-title">ECR Container</div><div class="n-sub">xgboost-cpu (~309 MB, 1 img)</div></div>
-          ${arrowH("Invoke", "green", 62)}
-          <div class="node-v" style="flex:1.1"><div class="badge b-orange">&lambda;</div><div class="n-title">ml-predict Lambda</div><div class="n-sub">5s --model-version Rollback</div></div>
-          ${arrowH("Blend", "green", 58)}
+          <!-- Stacked S3 + ECR Registries both feeding ml-predict Lambda -->
+          <div style="display:flex; flex-direction:column; gap:10px; width:285px; flex-shrink:0;">
+            <div class="node"><img class="node-img" src="${ICONS.awsS3}"/><div><div class="n-title">S3 Model Registry</div><div class="n-sub">models/v2.2.0 (.joblib + SHA-256)</div></div></div>
+            <div class="node"><img class="node-img" src="${ICONS.awsEcr}"/><div><div class="n-title">ECR Container</div><div class="n-sub">xgboost-cpu (~309 MB · 1 img)</div></div></div>
+          </div>
+          ${arrowH("Verify /tmp + Image", "green", 112)}
+          <div class="node-v" style="flex:1.1"><img class="node-img" src="${ICONS.awsLambda}"/><div class="n-title">ml-predict Lambda</div><div class="n-sub">5s --model-version Rollback</div></div>
+          ${arrowH("Blend", "green", 62)}
           <div class="node-v" style="flex:1.15"><img class="node-img" src="${ICONS.brain}"/><div class="n-title">Hybrid Win Engine</div><div class="n-sub">XGBoost + Markov DP + DLS</div></div>
-          ${arrowH("Win %", "blue", 58)}
+          ${arrowH("Win %", "blue", 62)}
           <div class="node-v" style="flex:0.95"><img class="node-img" src="${ICONS.users}"/><div class="n-title">Live Scoreboard</div><div class="n-sub">Every Delivery</div></div>
         </div>
       </div>
@@ -492,20 +608,23 @@ function diagram06Cicd() {
       <div class="subtitle">GitHub Actions (Keyless OIDC) · Build Once (SHA-256) → DEV → Manual PROD Approval → Post-PROD vX.Y.Z Tag</div>
     </div>
 
-    <div style="display:flex; flex-direction:column; gap:14px;">
+    <div style="display:flex; flex-direction:column; gap:2px;">
       <!-- Row 1: PR & Build Once -> DEV -->
       <div class="zone zone-blue">
         <div class="zone-title zt-blue">1. Pull Request Gates &amp; Main Branch Build-Once → DEV Verification (ci.yml)</div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:5px;">
           <div class="node-v" style="flex:1; min-width:0; padding:10px 8px;"><img class="node-img" src="${ICONS.github}"/><div class="n-title">PR + Local Hook</div><div class="n-sub">--fast (~11s) · Path-Filtered CI · CodeQL</div></div>
           ${arrowH("Merge", "blue", 54)}
-          <div class="node-v" style="flex:1; min-width:0; padding:10px 8px;"><div class="badge b-green">S3</div><div class="n-title">Build Once</div><div class="n-sub">Frontend + Lambdas + SHA256SUMS.txt</div></div>
+          <div class="node-v" style="flex:1; min-width:0; padding:10px 8px;"><img class="node-img" src="${ICONS.awsS3}"/><div class="n-title">Build Once</div><div class="n-sub">Frontend + Lambdas + SHA256SUMS.txt</div></div>
           ${arrowH("SHA-256", "blue", 64)}
           <div class="node-v" style="flex:1; min-width:0; padding:10px 8px;"><img class="node-img" src="${ICONS.ghActions}"/><div class="n-title">Deploy DEV</div><div class="n-sub">Migrate · TF Apply · /env-config.js</div></div>
           ${arrowH("Parallel", "blue", 60)}
           <div class="node-v" style="flex:1.15; min-width:0; padding:10px 8px;"><img class="node-img" src="${ICONS.shield}"/><div class="n-title">Verify DEV (Parallel)</div><div class="n-sub">AI Eval + 15 E2E | ZAP + Syft SBOM</div></div>
         </div>
       </div>
+
+      <!-- Connector: CI Success -> CD Prod Approval -->
+      ${arrowV("workflow_run: CI succeeded on main → Triggers CD (No Tag Yet)", "green", 16)}
 
       <!-- Row 2: Manual PROD Approval -> Immutable Promotion -> Post-PROD SemVer Tag -->
       <div class="zone zone-green">
@@ -521,15 +640,106 @@ function diagram06Cicd() {
         </div>
       </div>
 
+      <!-- Connector: S3 Archive -> Rollback -->
+      ${arrowV("On-Demand Recovery from s3://.../releases/vX.Y.Z/", "orange", 16)}
+
       <!-- Row 3: 1-Click Tag-Based Rollback -->
       <div class="zone zone-orange">
         <div class="zone-title zt-orange">3. 1-Click Tag-Based Rollback (cd.yml workflow_dispatch: action=rollback)</div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
           <div class="node" style="flex:1"><div class="badge b-red">RB</div><div><div class="n-title">Select Release Tag</div><div class="n-sub">target_ref: previous or vX.Y.Z</div></div></div>
           ${arrowH("Pull Archive", "orange", 78)}
-          <div class="node" style="flex:1"><div class="badge b-green">S3</div><div><div class="n-title">Verify S3 Release Bundle</div><div class="n-sub">releases/vX.Y.Z/ + SHA256SUMS.txt</div></div></div>
+          <div class="node" style="flex:1"><img class="node-img" src="${ICONS.awsS3}"/><div><div class="n-title">Verify S3 Release Bundle</div><div class="n-sub">releases/vX.Y.Z/ + SHA256SUMS.txt</div></div></div>
           ${arrowH("Restore ~60s", "orange", 86)}
           <div class="node" style="flex:1.15"><img class="node-img" src="${ICONS.ghActions}"/><div><div class="n-title">Restore PROD + Re-Verify</div><div class="n-sub">Zero Rebuild · TF Apply · S3/CF Sync · E2E</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  `);
+}
+
+// ---------------------------------------------------------------------------
+// 7. Multi-Host AI Coding Agent Skills (.agents/skills/)
+// ---------------------------------------------------------------------------
+function diagram07Skills() {
+  return wrapHtml(`
+  <div class="canvas">
+    <div class="header">
+      <div class="title">Multi-Host AI Coding Agent Skills Architecture</div>
+      <div class="subtitle">Vendor-neutral .agents/AGENTS.md router + 12 domain SKILL.md playbooks across Copilot, Cursor, Claude &amp; Gemini</div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:2px;">
+      <!-- Row 1: Master Router -->
+      <div class="zone zone-blue">
+        <div class="zone-title zt-blue">1. Single Source of Truth — Master Engineering Constitution</div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <div class="node" style="flex:1.2"><img class="node-img" src="${ICONS.shield}"/><div><div class="n-title">.agents/AGENTS.md</div><div class="n-sub">Mandatory skill routing · Local deploy safety · Cost &amp; security constitution</div></div></div>
+          ${arrowH("Routes To", "blue", 74)}
+          <div class="node" style="flex:1"><img class="node-img" src="${ICONS.robot}"/><div><div class="n-title">Progressive Skill Discovery</div><div class="n-sub">YAML frontmatter (name + description) loads only matching playbooks</div></div></div>
+        </div>
+      </div>
+
+      ${arrowV("12 Domain Playbooks (.agents/skills/*/SKILL.md)", "purple", 16)}
+
+      <!-- Row 2: 12 Domain Playbooks (4 Domain Clusters) -->
+      <div class="zone zone-purple">
+        <div class="zone-title zt-purple">2. Domain Engineering Playbooks (12 SKILL.md Files)</div>
+        <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
+          <div class="node" style="align-items:flex-start;"><div class="badge b-blue">APP</div><div><div class="n-title">App &amp; Data (3)</div><div class="n-sub">frontend-architecture · backend-architecture · database-migrations</div></div></div>
+          <div class="node" style="align-items:flex-start;"><div class="badge b-purple">AI</div><div><div class="n-title">AI &amp; MLOps (2)</div><div class="n-sub">agentic-rag-architecture · mlops-standards</div></div></div>
+          <div class="node" style="align-items:flex-start;"><div class="badge b-green">OPS</div><div><div class="n-title">Cloud &amp; Security (3)</div><div class="n-sub">infrastructure-standards · cost-governance · security-standards</div></div></div>
+          <div class="node" style="align-items:flex-start;"><div class="badge b-orange">QA</div><div><div class="n-title">Workflow &amp; Quality (4)</div><div class="n-sub">testing-standards · pr-and-workflow · dependabot-consolidation · code-review</div></div></div>
+        </div>
+      </div>
+
+      ${arrowV("Auto-Loaded by Every AI Coding Host (Zero Vendor Lock-In)", "green", 16)}
+
+      <!-- Row 3: Supported AI Coding Hosts -->
+      <div class="zone zone-green">
+        <div class="zone-title zt-green">3. Supported Multi-Host AI Coding Assistants</div>
+        <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
+          <div class="node"><img class="node-img" src="${ICONS.github}"/><div><div class="n-title">GitHub Copilot</div><div class="n-sub">.github/copilot-instructions.md</div></div></div>
+          <div class="node">
+            <svg class="node-img" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="34" height="34" rx="8" fill="#0f172a"/>
+              <path d="M17 6L27 11.8V22.2L17 28L7 22.2V11.8L17 6Z" fill="#1e293b" stroke="#94a3b8" stroke-width="1.2"/>
+              <path d="M17 6L27 11.8L17 17.5L7 11.8L17 6Z" fill="#e2e8f0"/>
+              <path d="M17 17.5L27 11.8V22.2L17 28V17.5Z" fill="#94a3b8"/>
+              <path d="M17 17.5L7 11.8V22.2L17 28V17.5Z" fill="#475569"/>
+            </svg>
+            <div><div class="n-title">Cursor IDE</div><div class="n-sub">.cursorrules + .agents/</div></div>
+          </div>
+          <div class="node">
+            <svg class="node-img" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="34" height="34" rx="8" fill="#d97757"/>
+              <g stroke="#ffffff" stroke-width="2.2" stroke-linecap="round">
+                <line x1="17" y1="7" x2="17" y2="27"/>
+                <line x1="7" y1="17" x2="27" y2="17"/>
+                <line x1="9.9" y1="9.9" x2="24.1" y2="24.1"/>
+                <line x1="24.1" y1="9.9" x2="9.9" y2="24.1"/>
+                <line x1="13.2" y1="7.8" x2="20.8" y2="26.2"/>
+                <line x1="26.2" y1="13.2" x2="7.8" y2="20.8"/>
+              </g>
+              <circle cx="17" cy="17" r="2.6" fill="#ffffff"/>
+            </svg>
+            <div><div class="n-title">Claude Code / Windsurf</div><div class="n-sub">.agents/AGENTS.md + skills/</div></div>
+          </div>
+          <div class="node">
+            <svg class="node-img" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="gemini-g" x1="4" y1="4" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#4285f4"/>
+                  <stop offset="55%" stop-color="#8b5cf6"/>
+                  <stop offset="100%" stop-color="#ec4899"/>
+                </linearGradient>
+              </defs>
+              <rect width="34" height="34" rx="8" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1"/>
+              <path d="M17 5.5C17.8 12.2 21.8 16.2 28.5 17C21.8 17.8 17.8 21.8 17 28.5C16.2 21.8 12.2 17.8 5.5 17C12.2 16.2 16.2 12.2 17 5.5Z" fill="url(#gemini-g)"/>
+            </svg>
+            <div><div class="n-title">Gemini / Antigravity</div><div class="n-sub">.agents/AGENTS.md + skills/</div></div>
+          </div>
         </div>
       </div>
     </div>
@@ -544,6 +754,7 @@ const DIAGRAMS = [
   ["03_ai_assistant.png", diagram04Ai()],
   ["04_mlops_win_prediction.png", diagram05Mlops()],
   ["05_cicd_immutable_promotion.png", diagram06Cicd()],
+  ["06_agent_skills_architecture.png", diagram07Skills()],
 ];
 
 let browser;

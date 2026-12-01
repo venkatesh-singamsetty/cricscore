@@ -8,7 +8,7 @@ Hands-on architectural guide to CricScore's **Real-Time Event-Driven Engine**, c
 
 ```mermaid
 flowchart TD
-    Scorer["Authorized Scorer UI"] -->|"1. POST /match/{id}/score"| REST["API Gateway HTTP API"]
+    Scorer["Authorized Scorer UI"] -->|"1. POST /update-score"| REST["API Gateway HTTP API"]
     REST --> ScoreLambda["score-update Lambda"]
 
     ScoreLambda -->|"2a. Fast-Path Publish"| SNS["AWS SNS Match Events Topic"]
@@ -33,7 +33,7 @@ flowchart TD
 
 ### Sequence of Operations (What the Numbered Arrows Mean)
 
-- **Arrow 1 (`Scorer UI ➔ API Gateway ➔ score-update`):** Authenticated scorer records a delivery, triggering an HTTPS `POST /match/{id}/score` request to API Gateway, which immediately invokes `score-update`.
+- **Arrow 1 (`Scorer UI ➔ API Gateway ➔ score-update`):** Authenticated scorer records a delivery, triggering an HTTPS `POST /update-score` request to API Gateway, which immediately invokes `score-update`.
 - **Arrow 2a (`score-update ➔ AWS SNS ➔ broadcaster` — Fast Path):** Synchronously publishes to `match-events`. SNS invokes `broadcaster`, which looks up active sockets in DynamoDB and pushes the live update to viewers over WebSockets in `< 1s` without touching PostgreSQL.
 - **Arrow 2b (`score-update ➔ AWS SQS FIFO ➔ storage-worker` — Safe Path):** Simultaneously enqueues the ball into `storage-buffer.fifo`. SQS triggers `storage-worker` with `batch_size = 1` and `MessageGroupId = matchId`, strictly ordering writes into Aiven PostgreSQL 16.
 - **Arrow 3 (`Scorer UI ➔ match-api ➔ broadcaster` — Lifecycle Hub Sync):** Match operations (toss, innings switches, POTM calculations, resets) are handled directly by `match-api`, which updates PostgreSQL and directly invokes `broadcaster` with a `{ type: "HUB_UPDATE" }` frame.
@@ -44,12 +44,12 @@ flowchart TD
 
 When a scorer enters a delivery, CricScore decouples **real-time viewer fan-out** from **ACID database persistence** into two concurrent, non-blocking asynchronous paths:
 
-1. **Fast-Path Fan-Out (`Scorer UI` ➔ `POST /match/{id}/score` ➔ `score-update` ➔ `SNS` ➔ `broadcaster` ➔ `WebSocket`):**
+1. **Fast-Path Fan-Out (`Scorer UI` ➔ `POST /update-score` ➔ `score-update` ➔ `SNS` ➔ `broadcaster` ➔ `WebSocket`):**
    - **Target:** Ephemeral `< 1s` push directly into viewer browsers (`LIVE_SCORE_UPDATE`).
    - **Mechanism:** Bypasses relational database I/O completely on the push path and fans out via parallel AWS SDK `PostToConnectionCommand` calls to active sockets in DynamoDB.
-2. **Persistence Path (`Scorer UI` ➔ `POST /match/{id}/score` ➔ `score-update` ➔ `SQS FIFO` ➔ `storage-worker` ➔ `PostgreSQL`):**
+2. **Persistence Path (`Scorer UI` ➔ `POST /update-score` ➔ `score-update` ➔ `SQS FIFO` ➔ `storage-worker` ➔ `PostgreSQL`):**
    - **Target:** 100% durable ACID database commitment in exact chronological order.
-   - **Mechanism:** Enqueues events into `storage_buffer.fifo` with `MessageGroupId = String(matchId)`, content-based deduplication, and `batch_size = 1`. Commits balls, bowler/batter statistics, and undo rollbacks to Aiven PostgreSQL 16.
+   - **Mechanism:** Enqueues events into `<project>-storage-buffer.fifo` with `MessageGroupId = String(matchId)`, content-based deduplication, and `batch_size = 1`. Commits balls, bowler/batter statistics, and undo rollbacks to Aiven PostgreSQL 16.
 3. **Lifecycle Hub Sync (`Scorer UI` ➔ `match-api` ➔ `PostgreSQL` ➔ Direct Invoke `broadcaster`):**
    - Broadcasts match creation, toss/innings switches, match completion, and resets via `{ type: "HUB_UPDATE" }`.
    - Synchronizes all active viewers immediately without requiring a manual browser refresh.
@@ -65,15 +65,15 @@ When a scorer enters a delivery, CricScore decouples **real-time viewer fan-out*
 
 ## 🔌 WebSocket Connection Lifecycle (DynamoDB Tracking)
 
-| Event                    | Route / Handler                    | DynamoDB Operation                         |
-| :----------------------- | :--------------------------------- | :----------------------------------------- |
-| **Client Connects**      | `$connect` ➔ `onconnect`           | `PutItem` (`{ connection_id, timestamp }`) |
-| **Client Disconnects**   | `$disconnect` ➔ `ondisconnect`     | `DeleteItem` (`{ connection_id }`)         |
-| **Stale Socket (`410`)** | `broadcaster` (`PostToConnection`) | `DeleteItem` on `GoneException`            |
+| Event                    | Route / Handler                    | DynamoDB Operation                |
+| :----------------------- | :--------------------------------- | :-------------------------------- |
+| **Client Connects**      | `$connect` ➔ `onconnect`           | `PutItem` (`{ connectionId }`)    |
+| **Client Disconnects**   | `$disconnect` ➔ `ondisconnect`     | `DeleteItem` (`{ connectionId }`) |
+| **Stale Socket (`410`)** | `broadcaster` (`PostToConnection`) | `DeleteItem` on `GoneException`   |
 
-- **Self-Healing Registry (`<project>-ws-connections`):**
-  - When a spectator connects over `wss://ws.<domain>`, `onconnect` records their `connection_id` and returns `200 Connected`.
-  - If a client drops abruptly without a clean `$disconnect`, `broadcaster` catches `GoneException` (`HTTP 410`) during the next broadcast and automatically prunes the stale `connection_id` from DynamoDB.
+- **Self-Healing Registry (`<project>-connections`):**
+  - When a spectator connects over `wss://ws.<domain>`, `onconnect` records their `connectionId` and returns `200 Connected`.
+  - If a client drops abruptly without a clean `$disconnect`, `broadcaster` catches `GoneException` (`HTTP 410`) during the next broadcast and automatically prunes the stale `connectionId` from DynamoDB.
 
 ---
 
@@ -82,8 +82,8 @@ When a scorer enters a delivery, CricScore decouples **real-time viewer fan-out*
 ### 1. Publishing to SNS & SQS FIFO (`apps/backend/lambdas/score-update/index.js`)
 
 ```javascript
-import { SNSClient, PublishCommand } from "@aws-sdk/client-sns";
-import { SQSClient, SendMessageCommand } from "@aws-sdk/client-sqs";
+const { SNSClient, PublishCommand } = require("@aws-sdk/client-sns");
+const { SQSClient, SendMessageCommand } = require("@aws-sdk/client-sqs");
 
 const sns = new SNSClient({});
 const sqs = new SQSClient({});
@@ -112,23 +112,22 @@ await sqs.send(
 ### 2. Parallel WebSocket Fan-Out & Stale Pruning (`apps/backend/lambdas/broadcaster/index.js`)
 
 ```javascript
-import {
+const {
   ApiGatewayManagementApiClient,
   PostToConnectionCommand,
-} from "@aws-sdk/client-apigatewaymanagementapi";
-import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import {
-  DynamoDBDocumentClient,
+} = require("@aws-sdk/client-apigatewaymanagementapi");
+const {
+  DynamoDBClient,
   ScanCommand,
-  DeleteCommand,
-} from "@aws-sdk/lib-dynamodb";
+  DeleteItemCommand,
+} = require("@aws-sdk/client-dynamodb");
 
-const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const ddb = new DynamoDBClient({});
 const apiGw = new ApiGatewayManagementApiClient({
   endpoint: process.env.WEBSOCKET_URL.replace("wss://", "https://"),
 });
 
-export const handler = async (event) => {
+exports.handler = async (event) => {
   // Supports both SNS topic records and direct HUB_UPDATE invocations from match-api
   const message = event.Records
     ? event.Records[0].Sns.Message
@@ -139,20 +138,22 @@ export const handler = async (event) => {
   );
 
   await Promise.all(
-    Items.map(async ({ connection_id }) => {
+    Items.map(async (item) => {
+      const connectionId = item.connectionId?.S;
+      if (!connectionId) return;
       try {
         await apiGw.send(
           new PostToConnectionCommand({
-            ConnectionId: connection_id,
+            ConnectionId: connectionId,
             Data: message,
           }),
         );
       } catch (err) {
         if (err.statusCode === 410 || err.name === "GoneException") {
           await ddb.send(
-            new DeleteCommand({
+            new DeleteItemCommand({
               TableName: process.env.TABLE_NAME,
-              Key: { connection_id },
+              Key: { connectionId: { S: connectionId } },
             }),
           );
         }
@@ -194,7 +195,7 @@ WS_URL=$(terraform -chdir=infra/terraform output -raw websocket_url)
 wscat -c "$WS_URL"
 
 # 4. Inspect active connection IDs in DynamoDB
-aws dynamodb scan --table-name cricscoredev-ws-connections --region us-east-1
+aws dynamodb scan --table-name cricscoredev-connections --region us-east-1
 ```
 
 ---

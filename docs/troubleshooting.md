@@ -1,6 +1,6 @@
 # 🚨 Troubleshooting Runbook & Incident Fix Log
 
-This runbook provides a **Quick-Navigation Symptom-to-Fix Index**, a **Diagnostic Triage Flowchart**, **Runnable Diagnostic & Remediation Commands**, and the **54 Resolved Engineering Incidents** organized by domain across CricScore (`~$1/month` AWS + Aiven serverless architecture, **XGBoost `v2.2.0`** in `xgboost-cpu ~309 MB` with ECR `countNumber = 1`, **`376`** unit tests, and **`15`** Playwright E2E tests).
+This runbook provides a **Quick-Navigation Symptom-to-Fix Index**, a **Diagnostic Triage Flowchart**, **Runnable Diagnostic & Remediation Commands**, and the **Resolved Engineering Incidents** organized by domain across CricScore (`~$1/month` AWS + Aiven serverless architecture, **XGBoost `v2.2.0`** in `xgboost-cpu ~309 MB` with ECR `countNumber = 1`, **`409`** unit tests, and **`15`** Playwright E2E tests).
 
 ---
 
@@ -35,7 +35,7 @@ This runbook provides a **Quick-Navigation Symptom-to-Fix Index**, a **Diagnosti
   - **Immediate Fix:** Run `terraform force-unlock -force <LOCK_ID>` or trigger the GitHub Force Unlock workflow.
 - **5. Database connection timeout after days of inactivity (`#38`, `#1`):**
   - **Root Cause:** Aiven Free Tier pauses PostgreSQL instances after 3 days of zero connections.
-  - **Immediate Fix:** Trigger `.github/workflows/keepalive.yml` (`SELECT 1;`) or probe `GET /health`.
+  - **Immediate Fix:** Trigger `.github/workflows/keepalive.yml` (wakes Aiven PG and plays a 2-over prod E2E match for WAL write activity) or probe `GET /health`.
 - **6. `SELF_SIGNED_CERT_IN_CHAIN` in Node 24 Lambda (`#27`):**
   - **Root Cause:** Node 24 strict TLS validation against Aiven intermediate CA.
   - **Immediate Fix:** Configure `ssl: { rejectUnauthorized: false }` in `pg.Pool`.
@@ -217,7 +217,7 @@ done
 - **Incident #51 — AI Summary Writing Decimal Overs (`"0.5 overs"`):**
   - **Symptom:** LLM echoed raw decimal (`0.5 overs`) instead of plain English (`5 balls`).
   - **Root Cause:** `formatOvers()` included a `"0.5 overs (...)"` prefix in the prompt.
-  - **Resolution:** Replaced with `ballsToOversText()` emitting strictly plain English (`"5 balls"`, `"1 over and 2 balls"`).
+  - **Resolution:** Updated `formatOvers(overs, balls)` in `summaryHandler.js` to emit strictly plain English (`"5 balls"`, `"1 over and 2 balls"`).
 - **Incident #50 — AI Summary Hallucinating Toss Winner & Decision:**
   - **Symptom:** Summary guessed the toss winner from `batFirstTeam`.
   - **Root Cause:** Database lacked `toss_winner` and `toss_decision` columns.
@@ -230,7 +230,7 @@ done
 - **Incident #38 — Aiven Free Tier Database Auto-Pause:**
   - **Symptom:** Backend timed out after 3 days of zero traffic.
   - **Root Cause:** Aiven pauses free-tier PostgreSQL instances after 72 hours of inactivity.
-  - **Resolution:** Added a daily `.github/workflows/keepalive.yml` cron job executing `SELECT 1;`.
+  - **Resolution:** Added a daily `.github/workflows/keepalive.yml` cron job (pinned to the latest prod release tag) that wakes PostgreSQL, plays 1 full 2-over Playwright E2E match for real WAL write activity, and retains only the latest 7 E2E test matches.
 - **Incident #27 — Aiven PostgreSQL `SELF_SIGNED_CERT_IN_CHAIN`:**
   - **Symptom:** `storage-worker` failed TLS handshake and SQS messages stuck in `NotVisible`.
   - **Root Cause:** Node 24 rejected Aiven's self-signed intermediate CA.
@@ -347,4 +347,4 @@ done
 - **Incident #12 — Terraform S3 State Lock (`Error acquiring lock`):**
   - **Symptom:** Deployment blocked by a stale `.tflock` file in S3.
   - **Root Cause:** Cancelled or crashed Terraform run didn't release the lock.
-  - **Resolution:** Added `.github/workflows/unlock.yml` and documented `terraform force-unlock -force <LOCK_ID>`.
+  - **Resolution:** Added `.github/workflows/terraform-unlock.yml` and documented `terraform force-unlock -force <LOCK_ID>`.

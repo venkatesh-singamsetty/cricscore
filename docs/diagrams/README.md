@@ -1,21 +1,23 @@
 # 🖼️ Architecture Diagram Images
 
-The 5 high-resolution PNG architecture diagrams displayed in [`README.md`](../../README.md) are generated as code using the Python [`diagrams`](https://diagrams.mingrammer.com/) library and Graphviz (`docs/diagrams/generate_architecture_diagrams.py`). Editable Mermaid equivalents live in [`docs/architecture.md`](../architecture.md).
+The 7 high-resolution Retina (2x) PNG architecture diagrams displayed in [`README.md`](../../README.md) are generated as code via [`docs/diagrams/render_architecture_diagrams.mjs`](./render_architecture_diagrams.mjs) (Playwright HTML/SVG renderer; legacy Python Graphviz script also available in `docs/diagrams/generate_architecture_diagrams.py`). Editable Mermaid equivalents live in [`docs/architecture.md`](../architecture.md).
 
 ## Diagram Inventory
 
-| Output PNG (`docs/images/architecture/`)                                                  | Source Function       |
-| :---------------------------------------------------------------------------------------- | :-------------------- |
-| [`01_platform_overview.png`](../images/architecture/01_platform_overview.png)             | `platform_overview()` |
-| [`02_live_scoring_flow.png`](../images/architecture/02_live_scoring_flow.png)             | `live_scoring()`      |
-| [`03_vector_rag_architecture.png`](../images/architecture/03_vector_rag_architecture.png) | `vector_rag()`        |
-| [`03_ai_assistant.png`](../images/architecture/03_ai_assistant.png)                       | `ai_assistant()`      |
-| [`04_mlops_win_prediction.png`](../images/architecture/04_mlops_win_prediction.png)       | `mlops()`             |
+| Output PNG (`docs/images/architecture/`)                                                      | Source Function     |
+| :-------------------------------------------------------------------------------------------- | :------------------ |
+| [`01_platform_overview.png`](../images/architecture/01_platform_overview.png)                 | `diagram01()`       |
+| [`02_live_scoring_flow.png`](../images/architecture/02_live_scoring_flow.png)                 | `diagram02()`       |
+| [`03_vector_rag_architecture.png`](../images/architecture/03_vector_rag_architecture.png)     | `diagram03Rag()`    |
+| [`03_ai_assistant.png`](../images/architecture/03_ai_assistant.png)                           | `diagram04Ai()`     |
+| [`04_mlops_win_prediction.png`](../images/architecture/04_mlops_win_prediction.png)           | `diagram05Mlops()`  |
+| [`05_cicd_immutable_promotion.png`](../images/architecture/05_cicd_immutable_promotion.png)   | `diagram06Cicd()`   |
+| [`06_agent_skills_architecture.png`](../images/architecture/06_agent_skills_architecture.png) | `diagram07Skills()` |
 
 ### Architecture Scope & Verified Facts per Diagram
 
 - **1. [`01_platform_overview.png`](../images/architecture/01_platform_overview.png) (`platform_overview()`):**
-  - Depicts the 5-layer AWS + Aiven serverless topology (**`~$1/month`** combined `dev` + `prod` cloud footprint, verified by **`376` unit tests** and **`15` Playwright E2E tests**).
+  - Depicts the 5-layer AWS + Aiven serverless topology (**`~$1/month`** combined `dev` + `prod` cloud footprint, verified by **`409` unit tests** and **`15` Playwright E2E tests**).
   - Covers Edge (Route 53, ACM, CloudFront, S3), Auth (Amplify, Cognito, IAM), and all 9 AWS Lambda microservices.
   - Traces the request lifecycle: client static asset loading, JWT validation, REST routing, live WebSocket streaming, multi-cloud persistence, and 7-day observability.
 - **2. [`02_live_scoring_flow.png`](../images/architecture/02_live_scoring_flow.png) (`live_scoring()`):**
