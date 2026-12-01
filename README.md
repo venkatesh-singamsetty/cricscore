@@ -19,14 +19,6 @@
 
 ---
 
-## 🎥 Live Platform Demo Walkthrough
-
-https://github.com/user-attachments/assets/67f96c78-df51-4247-b5d1-f5ea4db52366
-
-> 💡 _Full end-to-end walkthrough showcasing real-time ball-by-ball scoring, strike swap & undo resilience, sub-second spectator WebSocket broadcast, ML win predictions, and the autonomous AI cricket assistant._
-
----
-
 ## 🎯 Project Overview
 
 CricScore is a cloud-native, real-time cricket scoring and match analytics platform built with **AWS Serverless**, **Aiven PostgreSQL 16 (`pgvector`)**, **Agentic AI (MCP + RAG)**, and **Serverless MLOps (XGBoost + Markov DP + DLS)**. Engineered around intentional architectural **trade-offs** (serverless scale-to-zero, AWS-managed encryption, 7-day log retention, keyless GitHub OIDC, and tiered S3/ECR lifecycle rules), it runs both **Dev** and **Prod** environments for **~$1/month** on AWS.
