@@ -1,3 +1,9 @@
+## [4.27.2](https://github.com/venkatesh-singamsetty/cricscore/compare/v4.27.1...v4.27.2) (2026-12-01)
+
+### 📚 Documentation
+
+* full documentation audit, 7 upgraded architecture diagrams, and consolidated deps ([#378](https://github.com/venkatesh-singamsetty/cricscore/issues/378)–[#383](https://github.com/venkatesh-singamsetty/cricscore/issues/383)) ([#384](https://github.com/venkatesh-singamsetty/cricscore/issues/384)) ([5b193dc]())
+
 ## [4.27.1](https://github.com/venkatesh-singamsetty/cricscore/compare/v4.27.0...v4.27.1) (2026-11-24)
 
 ### 🐛 Bug Fixes
