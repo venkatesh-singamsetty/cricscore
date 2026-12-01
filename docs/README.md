@@ -1,6 +1,6 @@
 # 📚 CricScore Documentation & Tutorials Hub
 
-Complete index of architectural guides, step-by-step tutorials, operational runbooks, and security references for CricScore (**`~$1/month`** AWS + Aiven serverless platform, **XGBoost `v2.2.0`** in `xgboost-cpu ~309 MB` with ECR `countNumber = 1`, **`376` unit tests**, and **`15` Playwright E2E tests**).
+Complete index of architectural guides, step-by-step tutorials, operational runbooks, and security references for CricScore (**`~$1/month`** AWS + Aiven serverless platform, **XGBoost `v2.2.0`** in `xgboost-cpu ~309 MB` with ECR `countNumber = 1`, **`409` unit tests**, and **`15` Playwright E2E tests**).
 
 ---
 
@@ -11,7 +11,7 @@ flowchart TD
     Root["README.md\n(High-Level Platform Overview)"] --> S1["1. Architecture, APIs & Streaming\n• architecture.md & diagrams/README.md\n• websocket_tutorial.md\n• api.md & nodejs_guide.md"]
     S1 --> S2["2. Agentic AI (MCP + RAG) & MLOps\n• ai_architecture.md & architecture_faq.md\n• mlops_tutorial.md & ml_models_handbook.md\n• weather_report_agent.md & github_issue_agent.md"]
     S2 --> S3["3. Deployment, Terraform & CI/CD\n• deployment.md, terraform_guide.md & aiven.md\n• local_frontend_quickstart.md\n• github_actions.md & release_process.md"]
-    S3 --> S4["4. Security, Cost (~$1/mo), Testing & Ops\n• cost_management.md, auth.md & security_posture.md\n• testing.md (376 Unit + 15 E2E) & observability.md\n• troubleshooting.md & engineering_milestones.md"]
+    S3 --> S4["4. Security, Cost (~$1/mo), Testing & Ops\n• cost_management.md, auth.md & security_posture.md\n• testing.md (409 Unit + 15 E2E) & observability.md\n• troubleshooting.md & engineering_milestones.md"]
 ```
 
 | Section | Focus Area                                       | Guides |
@@ -29,7 +29,7 @@ flowchart TD
   - End-to-end multi-cloud system design and mobile-friendly Mermaid diagrams.
   - SNS/SQS FIFO dual fan-out sequence flows and component specifications.
 - **2. [Architecture Diagram Generator](./diagrams/README.md):**
-  - How to regenerate the 4 high-resolution PNG diagrams (`01`–`04`) using Python `diagrams` and Graphviz.
+  - How to regenerate the high-resolution PNG architecture diagrams using Python `diagrams` and Graphviz.
 - **3. [Real-Time WebSockets & Fan-Out Tutorial](./websocket_tutorial.md):**
   - Dual-path ball ingestion (`SNS` fast path + `SQS FIFO` ACID path).
   - DynamoDB connection tracking, `410` stale socket pruning, and direct `HUB_UPDATE` sync.
@@ -79,7 +79,7 @@ flowchart TD
 - **4. [Local Frontend Quickstart](./local_frontend_quickstart.md):**
   - Running the React 19 Vite app locally on `localhost:3000` connected to your `dev` AWS backend and Cognito pool.
 - **5. [GitHub Actions CI/CD Reference](./github_actions.md):**
-  - Triggers, jobs, and required secrets/variables across all 10 GitHub Actions workflows, with runnable `gh workflow run` commands.
+  - Triggers, jobs, and required secrets/variables across all 8 GitHub Actions workflows, with runnable `gh workflow run` commands.
 - **6. [Semantic Release & Rollback Process](./release_process.md):**
   - Automated `v*` versioning, changelog generation, and production CD.
   - 5-second ML model rollbacks via `--model-version`.
@@ -103,8 +103,8 @@ flowchart TD
   - Required PR status checks and GitHub repository ruleset configuration.
 - **6. [Observability & AWS X-Ray Tracing](./observability.md):**
   - 7-day CloudWatch log groups, Logs Insights queries, 5% X-Ray sampling, and SNS alarms.
-- **7. [Automated Testing Tutorial (`376` Unit + `15` E2E)](./testing.md):**
-  - Running Vitest (`151` FE + `121` BE), Pytest (`75` AI + `29` ML), and the `15` Playwright E2E tests.
+- **7. [Automated Testing Tutorial (`409` Unit + `15` E2E)](./testing.md):**
+  - Running Vitest (`177` FE + `126` BE), Pytest (`77` AI + `29` ML), and the `15` Playwright E2E tests.
 - **8. [Troubleshooting & Root-Cause Analysis Log](./troubleshooting.md):**
   - Quick Symptom-to-Fix navigation index, diagnostic commands, and 54 engineering post-mortems.
 - **9. [Featured Engineering Milestones & Key PRs](./engineering_milestones.md):**

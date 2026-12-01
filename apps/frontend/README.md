@@ -7,22 +7,23 @@ Fan-facing, Scorer-facing, and Admin Single Page Application (SPA) served global
 ## 🛠️ Technology Stack
 
 - **UI Framework (`React 19` + `TypeScript`):** Component architecture with strict static typing.
-- **Build & Styling (`Vite` + `Tailwind CSS`):** Fast HMR dev server (`localhost:3000` / `5173`) and optimized production bundle.
+- **Build & Styling (`Vite` + `Tailwind CSS`):** Fast HMR dev server (`http://localhost:3000`) and optimized production bundle.
 - **Authentication (`aws-amplify` + `@aws-amplify/ui-react`):** Cognito Sign Up, Sign In, **Continue as Guest** flow, and RS256 JWT session management.
 - **Real-Time & AI (`WebSocket` + `fetch`):** Sub-second ball updates, live win-probability bar, AI chat, and deterministic **Player of the Match** cards.
-- **Unit Testing (`Vitest` + `React Testing Library`):** **151** component and hook tests covering DLS math, retired hurt/out badges, and live state synchronization.
+- **Unit Testing (`Vitest` + `React Testing Library`):** **177** component and hook tests covering DLS math, retired hurt/out badges, and live state synchronization.
 
 ---
 
 ## ⚡ Commands Tutorial
 
-| Action                        | Command         |
-| :---------------------------- | :-------------- |
-| **Install dependencies**      | `npm install`   |
-| **Start local dev server**    | `npm run dev`   |
-| **Run 151 unit tests**        | `npm run test`  |
-| **TypeScript + ESLint check** | `npm run lint`  |
-| **Build production (`dist`)** | `npm run build` |
+| Action                        | Command               |
+| :---------------------------- | :-------------------- |
+| **Install dependencies**      | `npm install`         |
+| **Start local dev server**    | `npm run dev`         |
+| **Run 177 unit tests**        | `npm run test`        |
+| **TypeScript check**          | `npm run lint`        |
+| **ESLint check**              | `npm run lint:eslint` |
+| **Build production (`dist`)** | `npm run build`       |
 
 ```bash
 cd apps/frontend

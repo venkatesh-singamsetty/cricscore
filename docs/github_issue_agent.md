@@ -6,7 +6,7 @@ CricScore includes a dedicated **GitHub Issue Specialist Agent** integrated into
 
 ## 🎯 1. Overview & 2-Step Conversational Flow
 
-In the **AI Chat Assistant** (`ChatComponent.tsx`), users can click the suggested prompt chip **`7. "I want to report a bug or request a new feature"`** or type a report directly. To prevent accidental or blank issues, `chatHandler.js` (`Rule 10`) and `apps/ai-service/cricscore_ai/graph.py` (`github_issue_node`) enforce a strict **2-step confirmation protocol**:
+In the **AI Chat Assistant** (`ChatComponent.tsx`), users can click the suggested prompt chip **`5. "I want to report a bug or request a new feature"`** or type a report directly. To prevent accidental or blank issues, `chatHandler.js` (`Rule 10`) and `apps/ai-service/cricscore_ai/graph.py` (`github_issue_node`) enforce a strict **2-step confirmation protocol**:
 
 - **Step 1 — Generic Intent (No Details Provided Yet):**
   - **User Input:** Clicks chip _"I want to report a bug or request a new feature"_.
@@ -24,7 +24,6 @@ In the **AI Chat Assistant** (`ChatComponent.tsx`), users can click the suggeste
 | `title`       | `string` | `5–120` chars (prefixed with `[AI Report]`)    | Concise summary of the bug or feature request           |
 | `description` | `string` | `10–2,000` chars (trimmed)                     | Steps to reproduce or requested feature behavior        |
 | `category`    | `string` | `"bug"` \| `"feature-request"` \| `"feedback"` | Attached as a GitHub label alongside `via-cricscore-ai` |
-| `matchId`     | `string` | Optional UUID / identifier                     | Included in the issue metadata block when active        |
 
 ---
 
@@ -41,7 +40,7 @@ sequenceDiagram
     participant LLM as OpenAI / Configured LLM
     participant GitHub as GitHub REST API (repos/venkatesh-singamsetty/cricscore/issues)
 
-    User->>UI: Clicks "I want to raise a GitHub issue for a bug or feature request"
+    User->>UI: Clicks "I want to report a bug or request a new feature"
     UI->>APIGW: POST /chat { message }
     APIGW->>ChatAPI: Invoke chatHandler
     ChatAPI->>LLM: System Prompt (Rule 10) + Tools Schema
@@ -121,10 +120,10 @@ EOF
 - **4. Python LangGraph Specialist ([`tools.py`](../apps/ai-service/cricscore_ai/tools.py), [`graph.py`](../apps/ai-service/cricscore_ai/graph.py)):**
   - Implements `create_github_issue` and runs the `github_issue_node` specialist agent.
 - **5. Frontend Chat UI ([`ChatComponent.tsx`](../apps/frontend/src/components/ChatComponent.tsx)):**
-  - Renders prompt chip `#7` and formats clickable GitHub issue links (`target="_blank"`).
+  - Renders prompt chip `#5` and formats clickable GitHub issue links (`target="_blank"`).
 
 ```bash
-# 1. Run Backend MCP tool & handler unit tests (part of 376 unit tests and 15 E2E tests)
+# 1. Run Backend MCP tool & handler unit tests (part of 409 unit tests and 15 E2E tests)
 npm --prefix apps/backend test -- --run
 
 # 2. Run Python LangGraph multi-agent tests

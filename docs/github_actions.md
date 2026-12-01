@@ -1,6 +1,6 @@
 # ⚙️ GitHub Actions CI/CD Architecture
 
-Reference guide for all 10 GitHub Actions workflows in `.github/workflows/`, their execution flow, jobs, secrets, variables, and CLI triggers (`~$1/month` combined AWS run rate across `dev` + `prod`).
+Reference guide for all 8 GitHub Actions workflows in `.github/workflows/`, their execution flow, jobs, secrets, variables, and CLI triggers (`~$1/month` combined AWS run rate across `dev` + `prod`).
 
 ```mermaid
 flowchart TD
@@ -60,15 +60,15 @@ flowchart TD
 ## `ci.yml` Job Breakdown
 
 - **`changes` (Runs on PR & `main`):**
-  - Uses `dorny/paths-filter@v3` on PRs to skip untouched test/build suites while keeping all required branch-protection checks green.
+  - Uses `dorny/paths-filter@v4` on PRs to skip untouched test/build suites while keeping all required branch-protection checks green.
 - **`validate_security` (Runs on PR & `main`):**
   - Full-history **GitLeaks** secrets scan, **Checkov** Terraform IaC security audit (`infra/terraform`), and a single consolidated **Trivy** FS scan (`HIGH,CRITICAL`).
 - **`validate_frontend` (Runs on PR & `main`):**
-  - Node.js 24 setup (`npm ci`), TypeScript check (`npm run lint`), **Vitest** unit/component tests (`169` tests), and Vite production dry-run build.
+  - Node.js 24 setup (`npm ci`), TypeScript check (`npm run lint`), **Vitest** unit/component tests (`177` tests), and Vite production dry-run build.
 - **`validate_backend` (Runs on PR & `main`):**
-  - Node.js 24 Lambda unit tests (`124` tests) and Terraform `~1.10` `fmt -check -recursive`, `init -backend=false`, and `validate`.
+  - Node.js 24 Lambda unit tests (`126` tests) and Terraform `~1.10` `fmt -check -recursive`, `init -backend=false`, and `validate`.
 - **`validate_python` (Runs on PR & `main`):**
-  - Python 3.12 **AI Service** pytest (`75` tests) and **ML Engine** pytest & `XGBoost v2.2.0` artifact verification (`29` tests).
+  - Python 3.12 **AI Service** pytest (`77` tests) and **ML Engine** pytest & `XGBoost v2.2.0` artifact verification (`29` tests).
 - **`build_bundle` → `deploy_dev` → parallel `verify_dev_e2e` & `verify_dev_security` (Runs on `main` only):**
   - Builds immutable frontend + hydrated Lambdas once with `SHA256SUMS.txt` archived to S3, runs `migrate.sh dev` + `terraform apply` + 7-day log retention + runtime `/env-config.js` + S3/CloudFront sync, then runs AI eval + `15` Playwright E2E and OWASP ZAP + Syft SBOM in parallel.
 
@@ -78,22 +78,22 @@ flowchart TD
 
 Populated automatically for `dev` and `prod` environments by `./infra/scripts/setup_github_envs.sh`:
 
-| Name                         | Type     | Scope               | Purpose                                                |
-| :--------------------------- | :------- | :------------------ | :----------------------------------------------------- |
-| `AWS_ROLE_ARN`               | Variable | `dev`, `prod`, Repo | IAM Role ARN for Keyless GitHub Actions OIDC (AWS STS) |
-| `AIVEN_CA_CERT`              | Secret   | `dev`, `prod`, Repo | Aiven PostgreSQL Project Root CA for strict SSL        |
-| `TF_DATABASE_URL`            | Secret   | `dev`, `prod`, Repo | Aiven PostgreSQL 16 URI (`?sslmode=require`)           |
-| `TF_SES_SOURCE_EMAIL`        | Secret   | `dev`, `prod`, Repo | Verified Amazon SES sender email                       |
-| `OPENAI_API_KEY`             | Secret   | `dev`, `prod`, Repo | OpenAI API key (`TF_VAR_llm_api_key`)                  |
-| `GH_PAT`                     | Secret   | Repo                | Scoped PAT for `release.yml` & Chat Bot MCP Issue Tool |
-| `AWS_REGION`                 | Variable | `dev`, `prod`       | Target AWS region (`us-east-1`)                        |
-| `TF_STATE_BUCKET`            | Variable | `dev`, `prod`       | S3 bucket for `cricscore/<env>/terraform.tfstate`      |
-| `DOMAIN_NAME`                | Variable | `dev`, `prod`       | Environment domain (`cricscoredev.*` / `cricscore.*`)  |
-| `ZONE_DOMAIN`                | Variable | `dev`, `prod`       | Root Route 53 hosted zone domain                       |
-| `SUBDOMAIN_PREFIX`           | Variable | `dev`, `prod`       | `cricscoredev` (`dev`) / `cricscore` (`prod`)          |
-| `PROJECT_NAME`               | Variable | `dev`, `prod`       | `cricscoredev` (`dev`) / `cricscore` (`prod`)          |
-| `ADMIN_EMAIL`                | Variable | `dev`, `prod`       | Recipient for SES BCC & `$5/mo` Budget alerts          |
-| `LLM_BASE_URL` / `LLM_MODEL` | Variable | `dev`, `prod`       | Optional LLM endpoint & model (`gpt-4o-mini`)          |
+| Name                         | Type     | Scope               | Purpose                                                                |
+| :--------------------------- | :------- | :------------------ | :--------------------------------------------------------------------- |
+| `AWS_ROLE_ARN`               | Variable | `dev`, `prod`, Repo | IAM Role ARN for Keyless GitHub Actions OIDC (AWS STS)                 |
+| `AIVEN_CA_CERT`              | Secret   | `dev`, `prod`, Repo | Aiven PostgreSQL Project Root CA for strict SSL                        |
+| `TF_DATABASE_URL`            | Secret   | `dev`, `prod`, Repo | Aiven PostgreSQL 16 URI (`?sslmode=require`)                           |
+| `TF_SES_SOURCE_EMAIL`        | Secret   | `dev`, `prod`, Repo | Verified Amazon SES sender email                                       |
+| `OPENAI_API_KEY`             | Secret   | `dev`, `prod`, Repo | OpenAI API key (`TF_VAR_llm_api_key`)                                  |
+| `GH_PAT`                     | Secret   | Repo                | Scoped PAT for `cd.yml` (`finalize_release`) & Chat Bot MCP Issue Tool |
+| `AWS_REGION`                 | Variable | `dev`, `prod`       | Target AWS region (`us-east-1`)                                        |
+| `TF_STATE_BUCKET`            | Variable | `dev`, `prod`       | S3 bucket for `cricscore/<env>/terraform.tfstate`                      |
+| `DOMAIN_NAME`                | Variable | `dev`, `prod`       | Environment domain (`cricscoredev.*` / `cricscore.*`)                  |
+| `ZONE_DOMAIN`                | Variable | `dev`, `prod`       | Root Route 53 hosted zone domain                                       |
+| `SUBDOMAIN_PREFIX`           | Variable | `dev`, `prod`       | `cricscoredev` (`dev`) / `cricscore` (`prod`)                          |
+| `PROJECT_NAME`               | Variable | `dev`, `prod`       | `cricscoredev` (`dev`) / `cricscore` (`prod`)                          |
+| `ADMIN_EMAIL`                | Variable | `dev`, `prod`       | Recipient for SES BCC & `$5/mo` Budget alerts                          |
+| `LLM_BASE_URL` / `LLM_MODEL` | Variable | `dev`, `prod`       | Optional LLM endpoint & model (`gpt-4o-mini`)                          |
 
 > [!NOTE]
 > Static AWS credentials (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`) and obsolete legacy secrets (`VITE_ADMIN_PIN`) have been permanently removed from GitHub Secrets. Deployments authenticate exclusively via keyless GitHub Actions OIDC (`AWS_ROLE_ARN`).
@@ -120,7 +120,7 @@ Populated automatically for `dev` and `prod` environments by `./infra/scripts/se
 | **Infrastructure Drift** (`drift.yml`)       | `terraform plan -detailed-exitcode` exits `2`                        | **GitHub Actions Email**                | Repository Watcher / Account Email     |
 | **E2E Keep-Alive Failure** (`keepalive.yml`) | Playwright test or database ping exits non-zero                      | **GitHub Actions Email**                | Repository Watcher / Account Email     |
 | **Live Lambda Runtime Errors**               | CloudWatch Metric Alarms (`match-api-errors`, `score-update-errors`) | **AWS SNS (`cricscore-lambda-alerts`)** | `ADMIN_EMAIL` (`venky.2k57@gmail.com`) |
-| **AWS Monthly Budget Breach**                | AWS Budgets (`cricscore-monthly-cost-budget`)                        | **AWS Budgets Email**                   | `ADMIN_EMAIL` (`venky.2k57@gmail.com`) |
+| **AWS Monthly Budget Breach**                | AWS Budgets (`cricscore-monthly-budget`)                             | **AWS Budgets Email**                   | `ADMIN_EMAIL` (`venky.2k57@gmail.com`) |
 
 ---
 
@@ -133,10 +133,10 @@ Populated automatically for `dev` and `prod` environments by `./infra/scripts/se
 # 2. Trigger CI workflow manually on main
 gh workflow run ci.yml --ref main
 
-# 3. Trigger Production CD deployment for a specific release tag
-gh workflow run cd.yml -f tag=v4.19.2
+# 3. Trigger Production CD deployment or rollback via workflow_dispatch
+gh workflow run cd.yml -f action=rollback -f target_ref=previous
 
-# 4. Trigger on-demand Terraform drift check across dev and prod
+# 4. Trigger on-demand Terraform drift check (defaults to prod; pass -f environment=dev for dev)
 gh workflow run drift.yml
 
 # 5. Promote or roll back an ML model version in dev or prod

@@ -1,6 +1,6 @@
 # ⚡ CricScore Backend — AWS Serverless Node.js 24 Lambdas
 
-Contains the 8 Node.js 24.x ZIP Lambda functions and shared **121-test Vitest suite** powering CricScore's real-time scoring, WebSocket fan-out, match management, and Agentic AI MCP assistant.
+Contains the 8 Node.js 24.x ZIP Lambda functions and shared **126-test Vitest suite** powering CricScore's real-time scoring, WebSocket fan-out, match management, and Agentic AI MCP assistant.
 
 ---
 
@@ -45,7 +45,7 @@ flowchart TD
 cd apps/backend && npm install
 for d in lambdas/*; do [ -f "$d/package.json" ] && (cd "$d" && npm install); done
 
-# Run all 121 backend unit tests
+# Run all 126 backend unit tests
 npm test
 ```
 

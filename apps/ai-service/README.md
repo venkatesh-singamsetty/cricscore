@@ -1,6 +1,6 @@
 # 🤖 CricScore AI Service — Python LangGraph + Stdio MCP (`apps/ai-service`)
 
-Python 3.12 multi-agent supervisor (`LangGraph`) and standalone stdio Model Context Protocol (`MCPServer`) toolkit with **75 Pytest unit tests**.
+Python 3.12 multi-agent supervisor (`LangGraph`) and standalone stdio Model Context Protocol (`MCPServer`) toolkit with **77 Pytest unit tests**.
 
 ---
 
@@ -40,7 +40,7 @@ cd apps/ai-service
 # 1. Create virtualenv & install dependencies
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 
-# 2. Run all 75 unit tests
+# 2. Run all 77 unit tests
 .venv/bin/pytest -q
 
 # 3. Run local stdio MCP server or inspect interactively

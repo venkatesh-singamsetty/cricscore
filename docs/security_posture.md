@@ -56,7 +56,7 @@ flowchart TD
   - Least-privilege read-only AI role (`cricscore_ai_reader` in `infra/database/migrations/create_read_only_ai_role.sql`) hard-blocking any DDL/DML write at the database engine level.
 - **ML Artifact Integrity (`apps/ml-engine/predict.py`, `apps/ml-engine/model_manifest.json`):**
   - Verifies the SHA-256 checksum of the downloaded S3 `.joblib` model (`XGBoost v2.2.0`) against `model_manifest.json` on cold start before unpickling.
-- **Encryption at Rest (`frontend.tf`, `s3_backups.tf`, `sqs_sns.tf`):**
+- **Encryption at Rest (`frontend.tf`, `s3_backups.tf`, `messaging.tf`):**
   - Uses AWS-managed encryption (`AES256`, `alias/aws/sns`, and SQS SSE) across S3 buckets, SNS topics, and SQS FIFO queues at zero extra KMS key cost.
 
 ---
@@ -75,7 +75,7 @@ flowchart TD
 
 - **Execution Pipelines:**
   - **Local Pre-Commit & Pre-Push**: Runs GitLeaks, Checkov (`--download-external-modules false`), Trivy FS, and `npm audit --audit-level=high` via `.husky/pre-commit` and `./infra/scripts/validate_local.sh`.
-  - **GitHub Actions CI/CD**: Runs `validate_security`, `validate_frontend`, `validate_backend`, `validate_python`, CodeQL (`codeql.yml`), OWASP ZAP (`.zap/rules.tsv`), and Syft SBOM (`sbom.yml`).
+  - **GitHub Actions CI/CD**: Runs `validate_security`, `validate_frontend`, `validate_backend`, `validate_python`, CodeQL (`codeql.yml`), OWASP ZAP (`.zap/rules.tsv`), and Syft SBOM (`ci.yml` / `cd.yml`).
 
 ---
 
@@ -95,13 +95,13 @@ Because an AWS account starts empty, both foundational infrastructure (DNS/State
 
 | Bootstrap Operation            | Tool / Command                                                         | Resources Provisioned in AWS                                                                                    | Why It Runs on Day 0                                                                        |
 | :----------------------------- | :--------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
-| **1. State & DNS Bootstrap**   | `./infra/scripts/deploy.sh --env dev --use-local-env --bootstrap-only` | S3 remote state bucket, DynamoDB lock table, Route 53 root hosted zone                                          | Required before any environment Terraform code can store state or provision custom domains. |
+| **1. State & DNS Bootstrap**   | `./infra/scripts/deploy.sh --env dev --use-local-env --bootstrap-only` | S3 remote state bucket (native `.tflock` locking via `use_lockfile = true`), Route 53 root hosted zone          | Required before any environment Terraform code can store state or provision custom domains. |
 | **2. OIDC Identity Bootstrap** | `./infra/scripts/bootstrap_oidc.sh`                                    | IAM OIDC Provider (`token.actions.githubusercontent.com`), `cricscore-github-actions-role`, `vars.AWS_ROLE_ARN` | Required before GitHub Actions can authenticate without static access keys.                 |
 
 ```bash
 # Complete Day 0 AWS Account Bootstrap (Run once per AWS account)
 
-# Step 1: Provision S3 remote state bucket, DynamoDB lock table, and Route 53 hosted zone
+# Step 1: Provision S3 remote state bucket and Route 53 hosted zone
 ./infra/scripts/deploy.sh --env dev --use-local-env --bootstrap-only
 
 # Step 2: Provision keyless GitHub Actions OIDC Provider and IAM role
@@ -116,7 +116,7 @@ Because an AWS account starts empty, both foundational infrastructure (DNS/State
 4. Attaches deployment permissions (`AdministratorAccess`) to allow Terraform infrastructure provisioning, S3 asset synchronization, and CloudFront cache invalidation.
 5. Sets the GitHub repository variable `AWS_ROLE_ARN` (`gh variable set AWS_ROLE_ARN -b "arn:aws:iam::<ACCOUNT_ID>:role/cricscore-github-actions-role"`).
 
-Once bootstrapped, all GitHub Actions workflows (`ci.yml`, `cd.yml`, `drift.yml`, `terraform-unlock.yml`) automatically assume this role via `permissions: id-token: write`. Any legacy static keys (`AWS_ACCESS_KEY_ID`) can then be safely revoked and deleted from GitHub Secrets.
+Once bootstrapped, all AWS-connected GitHub Actions workflows (`ci.yml`, `cd.yml`, `drift.yml`, `keepalive.yml`, `ml-model-release.yml`, `terraform-unlock.yml`) automatically assume this role via `permissions: id-token: write`. Any legacy static keys (`AWS_ACCESS_KEY_ID`) can then be safely revoked and deleted from GitHub Secrets.
 
 ### 🛡️ GitHub Repository & Secret Security Hardening ($0.00 Free)
 
@@ -158,10 +158,10 @@ Once bootstrapped, all GitHub Actions workflows (`ci.yml`, `cd.yml`, `drift.yml`
 
 ---
 
-## 🧪 5. Security Verification Commands
+## 🧪 6. Security Verification Commands
 
 ```bash
-# 1. Run the complete local DevSecOps security & test battery (~25s, 376 unit tests + scanners)
+# 1. Run the complete local DevSecOps security & test battery (~25s, 409 unit tests + scanners)
 ./infra/scripts/validate_local.sh --fast
 
 # 2. Scan git repository for secrets with GitLeaks

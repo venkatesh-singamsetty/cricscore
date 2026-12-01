@@ -6,16 +6,16 @@ Each subdirectory is an independent Node.js 24.x AWS Lambda package archived by 
 
 ## 📋 Function & Route Matrix
 
-| Lambda Package          | Trigger / Routes                                                                                                                                                                        | Backing Stores & Services                                                                                      |
-| :---------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------- |
-| **`match-api`**         | • `GET/POST/DELETE /matches`<br/>• `POST /match`, `GET/PATCH/DELETE /match/{id}`<br/>• `GET /match/{id}/details`, `POST /match/{id}/innings`<br/>• `POST /match/{id}/email`, `/admin/*` | • Aiven PostgreSQL 16<br/>• Amazon SES & Amazon S3 (`backups/`)<br/>• Cognito Admin API & `broadcaster` Lambda |
-| **`score-update`**      | • `POST /update-score`<br/>• `POST /match/{id}/score`                                                                                                                                   | • Amazon SNS (`match-events`)<br/>• Amazon SQS FIFO (`storage-buffer.fifo`)                                    |
-| **`storage-worker`**    | • SQS FIFO trigger (`batch_size = 1`)                                                                                                                                                   | • Aiven PostgreSQL 16 (`matches`, `innings`, `players`, `bowlers`, `balls`)                                    |
-| **`broadcaster`**       | • SNS subscription<br/>• Direct Lambda invoke                                                                                                                                           | • Amazon DynamoDB (`<project>-connections`)<br/>• API Gateway WebSocket `@connections`                         |
-| **`onconnect`**         | • WebSocket `$connect`                                                                                                                                                                  | • Amazon DynamoDB (`<project>-connections`)                                                                    |
-| **`ondisconnect`**      | • WebSocket `$disconnect`                                                                                                                                                               | • Amazon DynamoDB (`<project>-connections`)                                                                    |
-| **`cognito-presignup`** | • Cognito `PreSignUp` trigger                                                                                                                                                           | • AWS Cognito User Pool                                                                                        |
-| **`chat-api`**          | • `POST /chat`<br/>• `POST /chat/summary`<br/>• `GET/POST/DELETE /rules`                                                                                                                | • Aiven PostgreSQL 16 + `pgvector`<br/>• OpenAI API & Open-Meteo API<br/>• GitHub Issues REST API              |
+| Lambda Package          | Trigger / Routes                                                                                                                                                                   | Backing Stores & Services                                                                                      |
+| :---------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------- |
+| **`match-api`**         | • `GET/DELETE /matches`<br/>• `POST /match`, `GET/PATCH/DELETE /match/{id}`<br/>• `GET /match/{id}/details`, `POST /match/{id}/innings`<br/>• `POST /match/{id}/email`, `/admin/*` | • Aiven PostgreSQL 16<br/>• Amazon SES & Amazon S3 (`backups/`)<br/>• Cognito Admin API & `broadcaster` Lambda |
+| **`score-update`**      | • `POST /update-score`                                                                                                                                                             | • Amazon SNS (`match-events`)<br/>• Amazon SQS FIFO (`storage-buffer.fifo`)                                    |
+| **`storage-worker`**    | • SQS FIFO trigger (`batch_size = 1`)                                                                                                                                              | • Aiven PostgreSQL 16 (`matches`, `innings`, `players`, `bowlers`, `ball_events`)                              |
+| **`broadcaster`**       | • SNS subscription<br/>• Direct Lambda invoke                                                                                                                                      | • Amazon DynamoDB (`<project>-connections`)<br/>• API Gateway WebSocket `@connections`                         |
+| **`onconnect`**         | • WebSocket `$connect`                                                                                                                                                             | • Amazon DynamoDB (`<project>-connections`)                                                                    |
+| **`ondisconnect`**      | • WebSocket `$disconnect`                                                                                                                                                          | • Amazon DynamoDB (`<project>-connections`)                                                                    |
+| **`cognito-presignup`** | • Cognito `PreSignUp` trigger                                                                                                                                                      | • AWS Cognito User Pool                                                                                        |
+| **`chat-api`**          | • `POST /chat`<br/>• `POST /chat/summary`<br/>• `GET/DELETE /rules`, `POST /rules/upload`                                                                                          | • Aiven PostgreSQL 16 + `pgvector`<br/>• OpenAI API & Open-Meteo API<br/>• GitHub Issues REST API              |
 
 ---
 
@@ -49,6 +49,6 @@ for d in apps/backend/lambdas/*; do
   [ -f "$d/package.json" ] && (cd "$d" && npm install)
 done
 
-# Run 121 backend unit tests
+# Run 126 backend unit tests
 cd apps/backend && npm test
 ```

@@ -1,6 +1,6 @@
 # 🛠️ CricScore Contributing & Developer Workflow Tutorial
 
-Direct pushes to `main` are blocked by GitHub Branch Protection. Every code or documentation change follows a 7-step **Feature Branch → Local Validation → Dev Cloud Verification → Pull Request → Automated Release** workflow across CricScore (`~$1/month` AWS + Aiven footprint, **XGBoost `v2.2.0`** in `xgboost-cpu ~309 MB` with ECR `countNumber = 1`, **`376` unit tests**, and **`15` Playwright E2E tests**).
+Direct pushes to `main` are blocked by GitHub Branch Protection. Every code or documentation change follows a 7-step **Feature Branch → Local Validation → Dev Cloud Verification → Pull Request → Automated Release** workflow across CricScore (`~$1/month` AWS + Aiven footprint, **XGBoost `v2.2.0`** in `xgboost-cpu ~309 MB` with ECR `countNumber = 1`, **`409` unit tests**, and **`15` Playwright E2E tests**).
 
 ---
 
@@ -8,7 +8,7 @@ Direct pushes to `main` are blocked by GitHub Branch Protection. Every code or d
 
 ```mermaid
 flowchart TD
-    Step1["1. Branch from main\n(git checkout -b feat/...)"] --> Step2["2. Run validate_local.sh\n(376 Unit Tests + Security Scanners)"]
+    Step1["1. Branch from main\n(git checkout -b feat/...)"] --> Step2["2. Run validate_local.sh\n(409 Unit Tests + Security Scanners)"]
     Step2 --> Step3["3. Deploy & Test on Dev\n(./infra/scripts/deploy.sh --env dev --use-local-env)"]
     Step3 --> Step4["4. Conventional Commit\n(feat / fix / perf / docs)"]
     Step4 --> Step5["5. Sync origin/main & Push\n(Pre-Push Receipt Verified in <0.1s)"]
@@ -40,27 +40,27 @@ git pull origin main
 git checkout -b feat/your-feature-name
 ```
 
-### Step 2: Run the Local Validation Gate (`376` Unit Tests + 6 Security Scanners)
+### Step 2: Run the Local Validation Gate (`409` Unit Tests + 6 Security Scanners)
 
 `./infra/scripts/validate_local.sh` runs the exact same checks enforced by GitHub Actions CI:
 
 | Check                     | Runner / Tool                      |          Scope / Count          |
 | :------------------------ | :--------------------------------- | :-----------------------------: |
-| **Frontend Lint & Build** | ESLint, `tsc -b`, Vite Build       |       Zero TS/Lint errors       |
-| **Frontend Unit Tests**   | Vitest (`apps/frontend`)           |  **`151` tests** (`23` suites)  |
-| **Backend Unit Tests**    | Vitest (`apps/backend`)            |  **`121` tests** (`12` suites)  |
-| **Python AI & ML Tests**  | Pytest (`ai-service`, `ml-engine`) |   **`75` AI + `29` ML tests**   |
+| **Frontend Lint & Build** | `tsc --noEmit`, ESLint, Vite Build |       Zero TS/Lint errors       |
+| **Frontend Unit Tests**   | Vitest (`apps/frontend`)           |  **`177` tests** (`25` suites)  |
+| **Backend Unit Tests**    | Vitest (`apps/backend`)            |  **`126` tests** (`16` suites)  |
+| **Python AI & ML Tests**  | Pytest (`ai-service`, `ml-engine`) |   **`77` AI + `29` ML tests**   |
 | **IaC & Secret Scans**    | Terraform, Checkov, GitLeaks       |   HCL policies & git history    |
 | **CVE & Supply Chain**    | `npm audit`, Trivy FS, Syft SBOM   | Zero critical/high fixable CVEs |
 
 #### What Each Local Check Verifies
 
-- **1. Frontend Lint, Unit Tests (`151`) & Production Build:**
-  - Runs `tsc -b`, ESLint, `151` Vitest component/hook/DLS/POTM tests, and a clean Vite production bundle.
-- **2. Backend Lambda Unit Tests (`121`):**
+- **1. Frontend Lint, Unit Tests (`177`) & Production Build:**
+  - Runs `tsc --noEmit`, `177` Vitest component/hook/DLS/POTM tests, and a clean Vite production bundle.
+- **2. Backend Lambda Unit Tests (`126`):**
   - Verifies `match-api`, `score-update`, `storage-worker`, `broadcaster`, `cognito-presignup`, and `chat-api` MCP/SQL guardrails.
-- **3. Python AI Service (`75`) & ML Engine (`29`) Pytest Suites:**
-  - Verifies the 4-agent LangGraph/MCP router (`75` tests) and hybrid **XGBoost `v2.2.0`** + Markov DP + DLS win probability (`29` tests).
+- **3. Python AI Service (`77`) & ML Engine (`29`) Pytest Suites:**
+  - Verifies the 4-agent LangGraph/MCP router (`77` tests) and hybrid **XGBoost `v2.2.0`** + Markov DP + DLS win probability (`29` tests).
 - **4. IaC, Secret & Supply-Chain Security:**
   - Runs `terraform fmt -check`, `terraform validate`, Checkov, GitLeaks, `npm audit`, Trivy filesystem scans, and Syft SPDX SBOM generation.
 
@@ -89,12 +89,13 @@ npm run test:e2e:dev
 
 Semantic Release parses commit prefixes on `main` to calculate the next `v*` version tag and update `docs/changelog.md`:
 
-| Prefix                                             | Purpose                                       | Version Bump on `main` |
-| :------------------------------------------------- | :-------------------------------------------- | :--------------------: |
-| `feat:`                                            | New user-facing or architectural feature      |  **Minor** (`v1.X.0`)  |
-| `fix:`                                             | Bug fix or race-condition resolution          |  **Patch** (`v1.0.X`)  |
-| `perf:`                                            | Performance or cloud cost optimization        |  **Patch** (`v1.0.X`)  |
-| `docs:` / `chore:` / `refactor:` / `test:` / `ci:` | Documentation, dependencies, tests, workflows |  **Patch** (`v1.0.X`)  |
+| Prefix                                | Purpose                                  | Version Bump on `main` |
+| :------------------------------------ | :--------------------------------------- | :--------------------: |
+| `feat:`                               | New user-facing or architectural feature |  **Minor** (`v1.X.0`)  |
+| `fix:`                                | Bug fix or race-condition resolution     |  **Patch** (`v1.0.X`)  |
+| `perf:`                               | Performance or cloud cost optimization   |  **Patch** (`v1.0.X`)  |
+| `docs:` / `chore:` / `refactor:`      | Documentation, dependencies, refactoring |  **Patch** (`v1.0.X`)  |
+| `build:` / `ci:` / `test:` / `style:` | Build, CI workflows, tests, formatting   |  **None** (Skips Tag)  |
 
 ```bash
 git add .
@@ -112,10 +113,10 @@ git push -u origin HEAD
 
 | Required CI / Security Job                                | Workflow                                             | Must Pass Before Merge |
 | :-------------------------------------------------------- | :--------------------------------------------------- | :--------------------: |
-| `Infrastructure & Secrets Security` (`validate_security`) | `ci.yml` (GitLeaks + Checkov)                        |         ✅ Yes         |
-| `Lint & Test` (`validate_frontend`)                       | `ci.yml` (Trivy + ESLint + 151 Vitest + Build)       |         ✅ Yes         |
-| `Backend & Terraform Validation` (`validate_backend`)     | `ci.yml` (121 Vitest + Trivy + `terraform validate`) |         ✅ Yes         |
-| `Python AI & ML Validation` (`validate_python`)           | `ci.yml` (75 AI + 29 ML Pytest + Trivy)              |         ✅ Yes         |
+| `Infrastructure & Secrets Security` (`validate_security`) | `ci.yml` (GitLeaks + Checkov + consolidated Trivy)   |         ✅ Yes         |
+| `Lint & Test` (`validate_frontend`)                       | `ci.yml` (`tsc --noEmit` + 177 Vitest + Vite Build)  |         ✅ Yes         |
+| `Backend & Terraform Validation` (`validate_backend`)     | `ci.yml` (126 Vitest + `terraform fmt` & `validate`) |         ✅ Yes         |
+| `Python AI & ML Validation` (`validate_python`)           | `ci.yml` (77 AI + 29 ML Pytest + Model Check)        |         ✅ Yes         |
 | `Analyze (javascript-typescript)` & `Analyze (python)`    | `codeql.yml` (GitHub CodeQL SAST)                    |         ✅ Yes         |
 
 ```bash

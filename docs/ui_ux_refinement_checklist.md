@@ -1,6 +1,6 @@
 # 🎨 CricScore UI/UX Refinement Checklist & Design System
 
-This guide defines the mobile-first UI/UX standards, accessibility guardrails, and component refinement checklist for the CricScore frontend (`apps/frontend`, verified by `151` Frontend Vitest tests out of **`376` unit tests** and **`15` Playwright E2E tests** across a **`~$1/month`** AWS + Aiven architecture).
+This guide defines the mobile-first UI/UX standards, accessibility guardrails, and component refinement checklist for the CricScore frontend (`apps/frontend`, verified by `177` Frontend Vitest tests out of **`409` unit tests** and **`15` Playwright E2E tests** across a **`~$1/month`** AWS + Aiven architecture).
 
 ---
 
@@ -74,11 +74,12 @@ flowchart TD
 # 1. Start the local Vite development server to inspect responsive viewports
 npm run dev --prefix apps/frontend
 
-# 2. Run the 151 Frontend unit & component tests (part of the 376 unit + 15 E2E test suite)
+# 2. Run the 177 Frontend unit & component tests (part of the 409 unit + 15 E2E test suite)
 npm test --prefix apps/frontend
 
-# 3. Run TypeScript type-checking and ESLint + Prettier check
+# 3. Run TypeScript type-checking and ESLint checks
 npm run lint --prefix apps/frontend
+npm run lint:eslint --prefix apps/frontend
 ```
 
 ---
@@ -92,5 +93,5 @@ Analyze and refine [Component / Screen Name] in apps/frontend for CricScore:
 3. Text Wrapping: Wrap or auto-scale long team/player names instead of truncating with ellipses.
 4. Responsive Containers: Use stacked cards on mobile portrait (<640px) or overflow-x-auto for wide stat tables.
 5. Admin Guardrails: Use explicit red danger outlines and confirmation modals for destructive Match Ops actions.
-6. Sunlight Readability: Maintain >= 4.5:1 WCAG contrast (65-70% minimum opacity on secondary labels) and verify all 151 frontend Vitest tests pass.
+6. Sunlight Readability: Maintain >= 4.5:1 WCAG contrast (65-70% minimum opacity on secondary labels) and verify all 177 frontend Vitest tests pass.
 ```

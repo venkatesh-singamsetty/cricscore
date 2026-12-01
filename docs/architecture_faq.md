@@ -155,11 +155,11 @@ aws lambda update-function-configuration \
   - **Engine & Output:** Invokes the exact same **XGBoost (`v2.2.0`) + Markov DP + DLS** engine and wraps the numbers in conversational Markdown explaining RRR pressure, wickets in hand, and turning points.
 
 ```bash
-# Test Path A directly against the local or deployed prediction engine
-python3 -c '
+# Test Path A directly against the local prediction engine
+PYTHONPATH=apps/ml-engine python3 -c '
 import json
 from predict import lambda_handler
-event = {"body": json.dumps({"batting_team": "India", "bowling_team": "Australia", "inning": 2, "balls_left": 30, "current_score": 135, "wickets_lost": 4, "target_score": 175, "total_match_balls": 120})}
+event = {"body": json.dumps({"team1": "India", "team2": "Australia", "inning": 2, "ballsLeft": 30, "currentScore": 135, "wicketsLost": 4, "targetScore": 175, "ballsBowled": 90})}
 print(lambda_handler(event, None))
 '
 ```
@@ -213,4 +213,4 @@ graph TD
 - **[GitHub Issue Specialist Agent Guide](./github_issue_agent.md):** 2-step confirmation protocol, SSRF/spam guardrails, and `GITHUB_TOKEN` wiring.
 - **[MLOps Tutorial & Model Benchmarking](./mlops_tutorial.md):** DVC lineage, 8-model MLflow benchmark, **XGBoost `v2.2.0`**, `xgboost-cpu ~309 MB`, `countNumber = 1`, and DLS math.
 - **[ML Models Handbook](./ml_models_handbook.md):** Mathematical formulas and empirical CricScore benchmarks across 14 Classification, Regression, and Clustering algorithms.
-- **[Architecture & Diagrams Overview](./architecture.md):** Multi-cloud system diagrams (`~$1/month` footprint), WebSocket fan-out sequences, RBAC matrix, `376` unit tests, and `15` E2E tests.
+- **[Architecture & Diagrams Overview](./architecture.md):** Multi-cloud system diagrams (`~$1/month` footprint), WebSocket fan-out sequences, RBAC matrix, `409` unit tests, and `15` E2E tests.

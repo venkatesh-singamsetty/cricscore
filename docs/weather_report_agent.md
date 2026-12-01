@@ -20,7 +20,7 @@ CricScore includes a **Cricket Match Weather Report Specialist Agent** integrate
 
 ## 💬 2. User Flows in the AI Chat Assistant
 
-In the **AI Chat Assistant** (`ChatComponent.tsx`), users can click prompt chip **`6. "Can you check the weather report for our match?"`** or ask in natural language (`Rule 11` in `chatHandler.js` and `weather_node` in `apps/ai-service/cricscore_ai/graph.py`):
+In the **AI Chat Assistant** (`ChatComponent.tsx`), users can click prompt chip **`4. "Can you check the weather report for our match?"`** or ask in natural language (`Rule 11` in `chatHandler.js` and `weather_node` in `apps/ai-service/cricscore_ai/graph.py`):
 
 - **Flow A — Generic Intent (No City Provided):**
   - **User Prompt:** _"Can you check the weather report for our match?"_
@@ -111,10 +111,10 @@ Inside `buildCricketAdvisory()` (`apps/backend/lambdas/chat-api/mcp/tools/getMat
 - **4. Python LangGraph Specialist ([`tools.py`](../apps/ai-service/cricscore_ai/tools.py), [`graph.py`](../apps/ai-service/cricscore_ai/graph.py)):**
   - Implements the `get_match_weather` tool and runs the `weather_node` specialist agent.
 - **5. Frontend Chat UI ([`ChatComponent.tsx`](../apps/frontend/src/components/ChatComponent.tsx)):**
-  - Surfaces prompt chip `#6` for one-click match weather checks.
+  - Surfaces prompt chip `#4` for one-click match weather checks.
 
 ```bash
-# 1. Run Backend MCP weather tool unit tests (part of 376 unit tests and 15 E2E tests)
+# 1. Run Backend MCP weather tool unit tests (part of 409 unit tests and 15 E2E tests)
 npm --prefix apps/backend test -- --run
 
 # 2. Run Python LangGraph multi-agent weather tests

@@ -70,7 +70,7 @@ graph TD
   - Uses a match-grouped `70/15/15` split (zero data leakage), evaluates 8 classifiers in MLflow, and promotes **XGBoost (`v2.2.0`)**.
 - **Stage 3 — CI Quality Gate & Manifest (`.github/workflows/mlops-pipeline.yml`):**
   - Enforces `Test Accuracy >= 0.60`, `Test ROC-AUC >= 0.65`, and `Size <= 25 MB`, then writes the SHA-256 checksum to `model_manifest.json`.
-- **Stage 4 — Decoupled S3 + ECR Registries (`infra/terraform/s3.tf`, `infra/terraform/ecr.tf`):**
+- **Stage 4 — Decoupled S3 + ECR Registries (`infra/terraform/s3_backups.tf`, `infra/terraform/lambda.tf`):**
   - Uploads `.joblib` (`~227 KB`) to `s3://.../models/v2.2.0/` and pushes the `xgboost-cpu ~309 MB` container image to ECR with `countNumber = 1`.
 - **Stage 5 — Hybrid Serverless Inference (`apps/ml-engine/predict.py`, `win_probability.py`):**
   - Lazy-loads ML libraries on invoke (`<70ms` init), verifies SHA-256 in `/tmp`, and blends **XGBoost `v2.2.0` + Markov DP + DLS Par**.
@@ -99,9 +99,9 @@ python3 apps/ml-engine/data_pipeline.py
 
 ## 🧠 3. Model Training (`live_train.py`)
 
-**Locations**: `apps/ml-engine/compare_models.py`, `apps/ml-engine/train_model.py`, and `apps/ml-engine/live_train.py`
+**Locations**: `apps/ml-engine/compare_models.py`, `apps/ml-engine/live_train.py`, and `apps/ml-engine/train.py`
 
-CricScore uses `compare_models.py` (invoked by `train_model.py` and `dvc.yaml`) to benchmark **8 candidate classification algorithms** against the `LogisticRegression` baseline using a **match-grouped 70% Train / 15% Validation / 15% Test split** (ensuring balls from the same `match_id` never leak across splits).
+CricScore uses `compare_models.py` (orchestrated via `dvc.yaml`) to benchmark **8 candidate classification algorithms** against the `LogisticRegression` baseline using a **match-grouped 70% Train / 15% Validation / 15% Test split** (ensuring balls from the same `match_id` never leak across splits).
 
 ### 8-Model Validation Benchmark & Promoted Champion (`v2.2.0`)
 
@@ -137,7 +137,7 @@ python3 apps/ml-engine/compare_models.py --version v2.2.0
 
 **Location**: `.github/workflows/mlops-pipeline.yml`
 
-- **Path-Scoped Push Trigger:** Runs only when `cricket-data/**`, `data_pipeline.py`, `compare_models.py`, `train_model.py`, or `requirements-train.txt` change on `main` (routine code PRs never waste CI minutes retraining).
+- **Path-Scoped Push Trigger:** Runs only when `cricket-data/**`, `data_pipeline.py`, `compare_models.py`, `live_train.py`, or `requirements-train.txt` change on `main` (routine code PRs never waste CI minutes retraining).
 - **Scheduled Drift Retraining:** Runs automatically on the 1st of every month (`cron: '0 0 1 * *'`) or on demand via `workflow_dispatch`.
 - **Quality Gate Enforcement:** Fails the pipeline immediately (`sys.exit(1)`) if held-out test `accuracy < 0.60`, `roc_auc < 0.65`, or `model_size > 25 MB`.
 - **Immutable Artifact Output:** Publishes `live_win_predictor_model.joblib` (`~227 KB`), `model_manifest.json` (with SHA-256 hash), `live_metadata.json`, and `comparison_report.md`.
@@ -146,12 +146,12 @@ python3 apps/ml-engine/compare_models.py --version v2.2.0
 
 ## ☁️ 5. Serverless Docker Inference (`predict.py`)
 
-**Locations**: `apps/ml-engine/predict.py`, `apps/ml-engine/Dockerfile`, `infra/terraform/ecr.tf`, `infra/terraform/s3.tf`
+**Locations**: `apps/ml-engine/predict.py`, `apps/ml-engine/Dockerfile`, `infra/terraform/lambda.tf`, `infra/terraform/s3_backups.tf`
 
-- **1. CPU-Only `xgboost-cpu` Wheel (`apps/ml-engine/requirements.txt`):**
-  - **Implementation:** Installs `xgboost-cpu==2.1.4` instead of the default `xgboost` wheel (which bundles `~450 MB` of NVIDIA CUDA/NCCL GPU libraries).
+- **1. CPU-Only `xgboost-cpu` Wheel (`apps/ml-engine/Dockerfile`):**
+  - **Implementation:** Installs `xgboost-cpu>=2.0.0` directly in the Lambda container image instead of the default `xgboost` wheel (which bundles `~450 MB` of NVIDIA CUDA/NCCL GPU libraries).
   - **Impact:** Shrinks the compressed ECR image by **62%** (`~810 MB` → **`xgboost-cpu ~309 MB`**), saving `~$0.05/mo` in ECR storage.
-- **2. Single-Image ECR Retention (`infra/terraform/lambda.tf`, `infra/terraform/ecr.tf`):**
+- **2. Single-Image ECR Retention (`infra/terraform/lambda.tf`):**
   - **Implementation:** Pushes only `:${var.ml_model_version}` (never `:latest`) and enforces `countNumber = 1` expiration across `dev` and `prod`.
   - **Impact:** Guarantees exactly **1 image** exists per repository (`~$0.03/mo` per environment).
 - **3. Lazy Imports on Invoke (`apps/ml-engine/predict.py`):**
@@ -180,7 +180,7 @@ python3 apps/ml-engine/compare_models.py --version v2.2.0
   - **Fix:** Migrated `ml-predict` to an **Amazon ECR Container Image** (supports up to 10 GB) using `xgboost-cpu ~309 MB`.
 - **2. 810 MB ECR Image Bloat & Duplicate Tags:**
   - **Root Cause:** Standard `pip install xgboost` pulled NVIDIA CUDA libraries, and pushing both `:latest` + `:v2.2.0` doubled the tag count.
-  - **Fix:** Switched to `xgboost-cpu==2.1.4`, removed `:latest` pushes, and enforced the `countNumber = 1` lifecycle policy in `ecr.tf`.
+  - **Fix:** Switched to `xgboost-cpu>=2.0.0` in `Dockerfile`, removed `:latest` pushes, and enforced the `countNumber = 1` lifecycle policy in `infra/terraform/lambda.tf`.
 - **3. OOD Shortened Matches (1–5 Overs):**
   - **Root Cause:** Linear scaling projected `9 runs in 1 ball` of a 1-over game as `180 T20 runs` (`99%` win probability).
   - **Fix:** Built format-agnostic **Ball-by-Ball Markov DP** (`win_probability.py`) and added Par-Adjusted RPO scaling in `predict.py`.
@@ -247,20 +247,20 @@ Using the Standard Edition exponential decay equation $Z(u, w) = F(w) \cdot (1 -
 
 $$R(u, w, N) = \frac{Z(u, w)}{Z(N, 0)} \times 100\%$$
 
-#### Standard T20 Resource Table ($R_0$ and $b$ parameters)
+#### Standard Edition 50-Over Base Calibration Row (`b = 0.027`)
 
-| Wickets Lost ($w$) | $R_0(w)$ (%) | Decay Constant $b(w)$ | Resource at 20 overs ($u=20$) |
-| :----------------: | :----------: | :-------------------: | :---------------------------: |
-|       **0**        |    100.0%    |        0.0544         |            100.0%             |
-|       **1**        |    93.4%     |        0.0558         |             91.2%             |
-|       **2**        |    85.1%     |        0.0575         |             82.5%             |
-|       **3**        |    74.9%     |        0.0598         |             72.1%             |
-|       **4**        |    62.7%     |        0.0631         |             59.8%             |
-|       **5**        |    48.5%     |        0.0682         |             45.8%             |
-|       **6**        |    33.1%     |        0.0765         |             30.9%             |
-|       **7**        |    18.7%     |        0.0910         |             17.3%             |
-|       **8**        |     8.2%     |        0.1200         |             7.5%              |
-|       **9**        |     2.1%     |        0.1800         |             1.9%              |
+| Wickets Lost ($w$) | 50-Over Base $R_{50}(w)$ (%) | Decay Constant $b$ |
+| :----------------: | :--------------------------: | :----------------: |
+|       **0**        |            100.0%            |       0.027        |
+|       **1**        |            93.4%             |       0.027        |
+|       **2**        |            85.1%             |       0.027        |
+|       **3**        |            74.9%             |       0.027        |
+|       **4**        |            62.7%             |       0.027        |
+|       **5**        |            49.0%             |       0.027        |
+|       **6**        |            34.9%             |       0.027        |
+|       **7**        |            22.0%             |       0.027        |
+|       **8**        |            11.9%             |       0.027        |
+|       **9**        |             4.7%             |       0.027        |
 
 ### 🎯 DLS Par Score & Target Formulas
 
@@ -295,7 +295,7 @@ $$\text{DLS Par Score} = \left\lfloor \text{Team 1 Score} \times \left( \frac{R_
 - **1. MLflow Experiment Store (`apps/ml-engine/mlruns` — `mlflow-skinny`):**
   - Logs hyperparameters, Git SHA, DVC hash, training duration (`0.691s`), inference latency (`1.98ms`), Log Loss, Brier Score, and ROC-AUC.
 - **2. DVC Dataset & Pipeline Lineage (`cricket-data/t20s_json.zip.dvc`, `dvc.yaml`, `dvc.lock`):**
-  - Tracks raw Cricsheet archive MD5 (`dvc:31e19c47bdbc05d773938754d8589516`) and orchestrates reproducible `prepare` + `train_and_compare` stages.
+  - Tracks raw Cricsheet archive MD5 (`dvc:31e19c47bdbc05d773938754d8589516`) and orchestrates the reproducible `train_and_compare` stage.
 - **3. Immutable Model Manifest (`apps/ml-engine/model_manifest.json`):**
   - Records `modelVersion: "v2.2.0"`, `algorithm: "XGBoost"`, held-out test metrics, and `sha256: "de9e39513fbac..."` (`227,565` bytes).
 
@@ -305,8 +305,8 @@ $$\text{DLS Par Score} = \left\lfloor \text{Team 1 Score} \times \left( \frac{R_
 # 1. Reproduce the full DVC pipeline (data extraction + 8-model benchmark)
 dvc repro
 
-# 2. Run the ML engine unit & calibration test suite (part of 376 unit tests and 15 E2E tests)
-./apps/ai-service/.venv/bin/pytest apps/ml-engine/tests -q
+# 2. Run the ML engine unit & calibration test suite (part of 409 unit tests and 15 E2E tests)
+./apps/ml-engine/venv/bin/pytest apps/ml-engine/test_predict.py -q
 
 # 3. Option A: Full Terraform + S3 + ECR versioned deploy/rollback
 ./infra/scripts/deploy.sh --env dev --use-local-env --model-version v2.2.0
