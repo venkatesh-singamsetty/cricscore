@@ -88,6 +88,36 @@ async function callChat(apiUrl, prompt, matchId) {
   };
 }
 
+const TRANSIENT_STATUSES = new Set([502, 503, 504]);
+
+async function callChatWithRetry(apiUrl, prompt, matchId, maxRetries = 1) {
+  let attempt = 0;
+  let lastResult = null;
+  while (attempt <= maxRetries) {
+    try {
+      lastResult = await callChat(apiUrl, prompt, matchId);
+      if (lastResult.ok || !TRANSIENT_STATUSES.has(lastResult.status)) {
+        return lastResult;
+      }
+    } catch (error) {
+      lastResult = {
+        ok: false,
+        status: 0,
+        elapsedMs: 0,
+        payload: { error: error.message },
+      };
+    }
+    if (attempt < maxRetries) {
+      console.warn(
+        `⚠️ Transient failure (status=${lastResult.status}); retrying once in 2s...`,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+    attempt += 1;
+  }
+  return lastResult;
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
@@ -121,7 +151,7 @@ async function main() {
   let failed = 0;
 
   for (const testCase of selectedCases) {
-    const result = await callChat(
+    const result = await callChatWithRetry(
       apiUrl,
       testCase.prompt,
       testCase.matchId || null,
