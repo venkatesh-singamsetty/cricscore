@@ -227,6 +227,10 @@ done
 
 ### 🗄️ Category C: Database, SES Email, CORS & Lambda Runtime
 
+- **Incident #53 — `broadcaster` Lambda 3s Timeout at 128 MB & 3× SNS Retries:**
+  - **Symptom:** `cricscore-broadcaster` logged `Status: timeout` at `3000.00 ms` (`109/128 MB` RAM) during live match fan-out, causing SNS to retry every ball event 3× while viewers fell back to HTTP polling instead of `<1s` WebSocket pushes.
+  - **Root Cause:** `broadcaster`, `onconnect`, `ondisconnect`, and `cognito-presignup` inherited the `zip_lambda` module's `128 MB / 3s` defaults (`match-api` inherited `128 MB`), where 128 MB CPU throttling + cold DynamoDB/API Gateway Management TLS handshakes exceeded `3s`, and `broadcaster` recreated `ApiGatewayManagementApiClient` on every invocation.
+  - **Resolution:** Right-sized all 5 under-provisioned Lambdas in `infra/terraform/lambda.tf` (`broadcaster`: `256 MB / 15s`, `match-api`: `256 MB / 30s`, `onconnect`/`ondisconnect`: `256 MB / 10s`, `cognito-presignup`: `256 MB / 5s`), cached `ApiGatewayManagementApiClient` across warm invocations in `apps/backend/lambdas/broadcaster/index.js` (dropping cold start to `~484 ms` with 0 errors), and updated `zip_lambda` max timeout validation from `900s` to `1800s` (AWS's 30-minute on-demand limit).
 - **Incident #38 — Aiven Free Tier Database Auto-Pause:**
   - **Symptom:** Backend timed out after 3 days of zero traffic.
   - **Root Cause:** Aiven pauses free-tier PostgreSQL instances after 72 hours of inactivity.

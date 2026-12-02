@@ -6,10 +6,10 @@ Reusable Terraform module (`infra/terraform/modules/zip_lambda`) that provisions
 
 ## 📋 Provisioned Resources & Defaults
 
-| Resource / Setting         | Value / Default                                       | Purpose                                                                 |
-| :------------------------- | :---------------------------------------------------- | :---------------------------------------------------------------------- |
-| `aws_lambda_function.this` | `runtime = "nodejs24.x"`, `tracing_config = "Active"` | Executes handler with AWS X-Ray distributed tracing                     |
-| `memory_size` / `timeout`  | Default `128 MB` / `3s` (overridable)                 | Right-sized per workload (`score-upd`: `256 MB`, `chat-api`: `1024 MB`) |
+| Resource / Setting         | Value / Default                                       | Purpose                                                                                                       |
+| :------------------------- | :---------------------------------------------------- | :------------------------------------------------------------------------------------------------------------ |
+| `aws_lambda_function.this` | `runtime = "nodejs24.x"`, `tracing_config = "Active"` | Executes handler with AWS X-Ray distributed tracing                                                           |
+| `memory_size` / `timeout`  | Default `128 MB` / `3s` (overridable; `1–1800s` cap)  | Right-sized per workload (`256 MB` for API/WS/Cognito, `1024 MB` for `chat-api`; AWS on-demand max is 30 min) |
 
 ---
 
@@ -22,6 +22,7 @@ module "match_api" {
   role_arn         = aws_iam_role.lambda_role.arn
   filename         = data.archive_file.match_api_zip.output_path
   source_code_hash = data.archive_file.match_api_zip.output_base64sha256
+  memory_size      = 256
   timeout          = 30
   environment_variables = {
     DB_SCHEMA = var.environment

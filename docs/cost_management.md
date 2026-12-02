@@ -137,17 +137,17 @@ To maintain enterprise-grade security while sustaining a **`~$1.00/month`** run 
 
 | Function                      | Package   | Memory    | Timeout | Warm Avg  |
 | :---------------------------- | :-------- | :-------- | :------ | :-------- |
-| `<project>-match-api`         | ZIP Node  | `128 MB`  | `30s`   | `~25 ms`  |
+| `<project>-match-api`         | ZIP Node  | `256 MB`  | `30s`   | `~20 ms`  |
 | `<project>-score-upd`         | ZIP Node  | `256 MB`  | `30s`   | `~15 ms`  |
 | `<project>-storage-worker`    | ZIP Node  | `256 MB`  | `30s`   | `~20 ms`  |
-| `<project>-broadcaster`       | ZIP Node  | `128 MB`  | `3s`    | `~10 ms`  |
-| `<project>-onconnect`         | ZIP Node  | `128 MB`  | `3s`    | `~8 ms`   |
-| `<project>-ondisconnect`      | ZIP Node  | `128 MB`  | `3s`    | `~8 ms`   |
-| `<project>-cognito-presignup` | ZIP Node  | `128 MB`  | `3s`    | `~5 ms`   |
+| `<project>-broadcaster`       | ZIP Node  | `256 MB`  | `15s`   | `~10 ms`  |
+| `<project>-onconnect`         | ZIP Node  | `256 MB`  | `10s`   | `~8 ms`   |
+| `<project>-ondisconnect`      | ZIP Node  | `256 MB`  | `10s`   | `~8 ms`   |
+| `<project>-cognito-presignup` | ZIP Node  | `256 MB`  | `5s`    | `~5 ms`   |
 | `<project>-chat-api`          | ZIP Node  | `1024 MB` | `30s`   | `~800 ms` |
 | `<project>-ml-predict`        | ECR Image | `1024 MB` | `30s`   | `~1.6 ms` |
 
-> **Fan-Out Compute Math**: Every ball scored triggers `score-upd` (`0.00384 GB-s`) + `storage-worker` (`0.00512 GB-s`) + `broadcaster` (`0.00128 GB-s`) + `ml-predict` (`0.00160 GB-s`), consuming **`~0.0118 GB-seconds`** total. Scoring `1,000` full T20 matches (`240,000` deliveries) uses `< 1%` of the monthly `400,000 GB-second` AWS Free Tier allowance.
+> **Fan-Out Compute Math & Timeout Guardrails**: AWS Lambda supports up to `1800s` (30 minutes) on-demand, but CricScore intentionally caps timeouts at `5s–30s` (`zip_lambda` validates `1–1800s`). Every ball scored triggers `score-upd` (`0.00384 GB-s`) + `storage-worker` (`0.00512 GB-s`) + `broadcaster` (`0.00256 GB-s`) + `ml-predict` (`0.00160 GB-s`), consuming **`~0.0131 GB-seconds`** total. Scoring `1,000` full T20 matches (`240,000` deliveries) uses `< 1%` of the monthly `400,000 GB-second` AWS Free Tier allowance.
 
 ### 4.2 ML Container, Model Registry & DVC Governance
 
