@@ -11,6 +11,7 @@ module "match_api" {
   role_arn         = aws_iam_role.lambda_role.arn
   filename         = data.archive_file.match_api_zip.output_path
   source_code_hash = data.archive_file.match_api_zip.output_base64sha256
+  memory_size      = 256
   timeout          = 30
   tags             = { Project = var.project_name }
 
@@ -67,6 +68,8 @@ module "onconnect" {
   role_arn         = aws_iam_role.lambda_role.arn
   filename         = data.archive_file.onconnect_zip.output_path
   source_code_hash = data.archive_file.onconnect_zip.output_base64sha256
+  memory_size      = 256
+  timeout          = 10
 
   environment_variables = {
     TABLE_NAME = aws_dynamodb_table.connections.name
@@ -86,6 +89,8 @@ module "ondisconnect" {
   role_arn         = aws_iam_role.lambda_role.arn
   filename         = data.archive_file.ondisconnect_zip.output_path
   source_code_hash = data.archive_file.ondisconnect_zip.output_base64sha256
+  memory_size      = 256
+  timeout          = 10
 
   environment_variables = {
     TABLE_NAME = aws_dynamodb_table.connections.name
@@ -105,6 +110,8 @@ module "broadcaster" {
   role_arn         = aws_iam_role.lambda_role.arn
   filename         = data.archive_file.broadcaster_zip.output_path
   source_code_hash = data.archive_file.broadcaster_zip.output_base64sha256
+  memory_size      = 256
+  timeout          = 15
 
   environment_variables = {
     TABLE_NAME    = aws_dynamodb_table.connections.name
@@ -237,6 +244,8 @@ module "cognito_presignup" {
   role_arn         = aws_iam_role.lambda_role.arn
   filename         = data.archive_file.cognito_presignup_zip.output_path
   source_code_hash = data.archive_file.cognito_presignup_zip.output_base64sha256
+  memory_size      = 256
+  timeout          = 5
   tags             = { Project = var.project_name }
 }
 

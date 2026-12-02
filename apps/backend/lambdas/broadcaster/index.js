@@ -11,13 +11,25 @@ const {
 const dynamoClient = new DynamoDBClient({});
 const TABLE_NAME = process.env.TABLE_NAME;
 const WEBSOCKET_URL = process.env.WEBSOCKET_URL;
+let cachedCallbackClient = null;
+let cachedEndpoint = null;
+
+function getCallbackClient() {
+  const endpoint = (process.env.WEBSOCKET_URL || WEBSOCKET_URL || "").replace(
+    "wss://",
+    "https://",
+  );
+  if (!cachedCallbackClient || cachedEndpoint !== endpoint) {
+    cachedCallbackClient = new ApiGatewayManagementApiClient({ endpoint });
+    cachedEndpoint = endpoint;
+  }
+  return cachedCallbackClient;
+}
 
 exports.handler = async (event) => {
   console.log("v2.0 Broadcast Hub Event Received:", JSON.stringify(event));
 
-  const callbackClient = new ApiGatewayManagementApiClient({
-    endpoint: WEBSOCKET_URL.replace("wss://", "https://"),
-  });
+  const callbackClient = getCallbackClient();
 
   // 1. Get all active connections
   let connections;
