@@ -1,3 +1,9 @@
+## [4.27.4](https://github.com/venkatesh-singamsetty/cricscore/compare/v4.27.3...v4.27.4) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **infra,security:** tune Lambda memory/timeouts, fix broadcaster 3s timeout, and patch minimatch (CVE-2026-140008) ([#386](https://github.com/venkatesh-singamsetty/cricscore/issues/386)) ([136ffe4]()), closes [#95]() [#53]()
+
 ## [4.27.3](https://github.com/venkatesh-singamsetty/cricscore/compare/v4.27.2...v4.27.3) (2026-12-01)
 
 ### 🐛 Bug Fixes
