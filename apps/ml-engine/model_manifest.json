@@ -2,7 +2,7 @@
   "modelName": "cricket-win-predictor",
   "modelVersion": "v2.3.0",
   "algorithm": "XGBoost",
-  "gitCommit": "03413e77dfa1c6253b19feb133f6f51de6dd4763",
+  "gitCommit": "99832b07e55ad42fcc22ebc3819b1b1dc0011005",
   "datasetVersion": "dvc:31e19c47bdbc05d773938754d8589516",
   "featureSchemaVersion": "v2.0",
   "features": [
@@ -43,10 +43,10 @@
       "roc_auc": 0.7529
     },
     "baselineLogisticRegressionVal": {
-      "accuracy": 0.6559,
-      "log_loss": 0.8069,
-      "brier_score": 0.2379,
-      "roc_auc": 0.755
+      "accuracy": 0.6582,
+      "log_loss": 0.8088,
+      "brier_score": 0.2373,
+      "roc_auc": 0.7551
     }
   },
   "confusionMatrix": [
@@ -54,9 +54,9 @@
     [2673, 6215]
   ],
   "runtimePerformance": {
-    "trainingDurationSeconds": 0.726,
-    "inferenceLatency100RowsMs": 1.7632915987633169,
-    "modelSizeMb": 0.217
+    "trainingDurationSeconds": 0.862,
+    "inferenceLatency100RowsMs": 2.081133401952684,
+    "modelSizeMb": 0.216
   },
   "pythonVersion": "3.12.12",
   "dependencies": {
@@ -66,9 +66,9 @@
   },
   "artifact": {
     "filename": "live_win_predictor_model.joblib",
-    "sha256": "de9e39513fbac895df7c86c449ef0a6b687717b5d1f40af08b5a5b13aa37c0cf",
-    "sizeBytes": 227565
+    "sha256": "303100394eb48066ac46e252f8d211e7db22124c55b36481f963db4fd1297870",
+    "sizeBytes": 226384
   },
   "approvalStatus": "approved",
-  "createdAt": "2026-12-03T06:45:09.024024+00:00"
+  "createdAt": "2026-12-03T07:15:00.945868+00:00"
 }
