@@ -1,3 +1,9 @@
+## [4.27.5](https://github.com/venkatesh-singamsetty/cricscore/compare/v4.27.4...v4.27.5) (2026-12-03)
+
+### 🧰 Maintenance & Dependencies
+
+* **ci,mlops:** harden workflows, consolidate model_manifest.json, release ML v2.3.0, and bump fast-xml-parser ([#388](https://github.com/venkatesh-singamsetty/cricscore/issues/388)) ([69e81ef]()), closes [#96]()
+
 ## [4.27.4](https://github.com/venkatesh-singamsetty/cricscore/compare/v4.27.3...v4.27.4) (2026-12-02)
 
 ### 🐛 Bug Fixes
