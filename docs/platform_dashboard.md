@@ -92,7 +92,7 @@ A central single-pane-of-glass directory providing live references across all la
 - **SQS FIFO Storage Queue:** `cricscoredev-storage-buffer.fifo` — [SQS Queue Console](https://us-east-1.console.aws.amazon.com/sqs/v3/home?region=us-east-1#/queues/https%3A%2F%2Fsqs.us-east-1.amazonaws.com%2F926789386606%2Fcricscoredev-storage-buffer.fifo)
 - **SNS Match Events Topic:** [`cricscoredev-match-events`](https://us-east-1.console.aws.amazon.com/sns/v3/home?region=us-east-1#/topic/arn:aws:sns:us-east-1:926789386606:cricscoredev-match-events)
 - **SNS Lambda Alerts Topic:** [`cricscoredev-lambda-alerts`](https://us-east-1.console.aws.amazon.com/sns/v3/home?region=us-east-1#/topic/arn:aws:sns:us-east-1:926789386606:cricscoredev-lambda-alerts)
-- **ECR ML Container Repo (`countNumber=1`):** `cricscoredev-ml-predict` (`294.74 MB`, pushed `2026-11-01 00:44:18`) — [ECR Repo Console](https://us-east-1.console.aws.amazon.com/ecr/repositories/private/926789386606/cricscoredev-ml-predict?region=us-east-1)
+- **ECR ML Container Repo (`countNumber=1`):** `cricscoredev-ml-predict` (`296.51 MB`, pushed `2026-12-03 01:05:17`) — [ECR Repo Console](https://us-east-1.console.aws.amazon.com/ecr/repositories/private/926789386606/cricscoredev-ml-predict?region=us-east-1)
 
 ### ⚡ Serverless Compute & Telemetry (AWS Lambda)
 
@@ -144,7 +144,7 @@ A central single-pane-of-glass directory providing live references across all la
 - **SQS FIFO Storage Queue:** `cricscore-storage-buffer.fifo` — [SQS Queue Console](https://us-east-1.console.aws.amazon.com/sqs/v3/home?region=us-east-1#/queues/https%3A%2F%2Fsqs.us-east-1.amazonaws.com%2F926789386606%2Fcricscore-storage-buffer.fifo)
 - **SNS Match Events Topic:** [`cricscore-match-events`](https://us-east-1.console.aws.amazon.com/sns/v3/home?region=us-east-1#/topic/arn:aws:sns:us-east-1:926789386606:cricscore-match-events)
 - **SNS Lambda Alerts Topic:** [`cricscore-lambda-alerts`](https://us-east-1.console.aws.amazon.com/sns/v3/home?region=us-east-1#/topic/arn:aws:sns:us-east-1:926789386606:cricscore-lambda-alerts)
-- **ECR ML Container Repo (`countNumber=1`):** `cricscore-ml-predict` (`294.75 MB`, pushed `2026-11-01 13:01:35`) — [ECR Repo Console](https://us-east-1.console.aws.amazon.com/ecr/repositories/private/926789386606/cricscore-ml-predict?region=us-east-1)
+- **ECR ML Container Repo (`countNumber=1`):** `cricscore-ml-predict` (`296.51 MB`, pushed `2026-12-03 01:11:02`) — [ECR Repo Console](https://us-east-1.console.aws.amazon.com/ecr/repositories/private/926789386606/cricscore-ml-predict?region=us-east-1)
 
 ### ⚡ Serverless Compute & Telemetry (AWS Lambda)
 
@@ -188,23 +188,23 @@ A central single-pane-of-glass directory providing live references across all la
 - **Local Model & Manifest Files:**
   - [`live_win_predictor_model.joblib`](../apps/ml-engine/live_win_predictor_model.joblib) — Serialized XGBoost v2.2.0 pipeline artifact (`~227 KB`)
   - [`model_manifest.json`](../apps/ml-engine/model_manifest.json) — Immutable release manifest, feature schema, SHA-256 checksum, quality gate thresholds, and evaluation metrics
-- **SHA-256 Checksum:** `de9e39513fbac895df7c86c449ef0a6b687717b5d1f40af08b5a5b13aa37c0cf`
+- **SHA-256 Checksum:** `303100394eb48066ac46e252f8d211e7db22124c55b36481f963db4fd1297870`
 - **DVC Dataset Lineage:** `dvc:31e19c47bdbc05d773938754d8589516` (`cricket-data/t20s_json.zip.dvc`, `dvc.yaml`, `dvc.lock`)
 - **ECR Container Optimization:** `public.ecr.aws/lambda/python:3.12` + `xgboost-cpu` (`~309 MB`, `countNumber = 1` single-image retention)
-- **Dev ECR Image (`:v2.3.0`):** `294.74 MB`, Digest `sha256:9e13e45f7ee0b2b19b5fe4c96880270b30c83c003969b3a4d0edcda7b010d473`, Pushed `2026-11-01 00:44:18`
-- **Prod ECR Image (`:v2.3.0`):** `294.75 MB`, Digest `sha256:a1dd575c3ac855f88868993db9507210c9d6b7853f5b0cbd40922ba2f92c9a0c`, Pushed `2026-11-01 13:01:35`
+- **Dev ECR Image (`:v2.3.0`):** `296.51 MB`, Digest `sha256:8b9bf9306c885e38a04a4c5769dd1143d2a8798bb907f35772f233144d3f2641`, Pushed `2026-12-03 01:05:17`
+- **Prod ECR Image (`:v2.3.0`):** `296.51 MB`, Digest `sha256:787224156ca404a2a3f05f3a017120fce93d37b1f5f9e2e956167dc1931c509f`, Pushed `2026-12-03 01:11:02`
 
 ### Champion vs. Baseline Benchmark Metrics
 
 | Metric            | XGBoost (`v2.2.0`) | Logistic (`v1.0.0`) | Delta          |
 | ----------------- | ------------------ | ------------------- | -------------- |
-| **Val Log Loss**  | **`0.5786`**       | `0.8069`            | **-28.3%**     |
+| **Val Log Loss**  | **`0.5786`**       | `0.8088`            | **-28.3%**     |
 | **Test Log Loss** | **`0.6018`**       | —                   | **Stable**     |
-| **Val Accuracy**  | **`68.35%`**       | `65.59%`            | **+2.76%**     |
+| **Val Accuracy**  | **`68.35%`**       | `65.82%`            | **+2.76%**     |
 | **Test Accuracy** | **`69.01%`**       | —                   | **Consistent** |
-| **Val ROC-AUC**   | **`0.7723`**       | `0.755`             | **+0.0173**    |
+| **Val ROC-AUC**   | **`0.7723`**       | `0.7551`            | **+0.0173**    |
 | **Test ROC-AUC**  | **`0.7529`**       | —                   | **Strong**     |
-| **Brier Score**   | **`0.1992`**       | `0.2379`            | **-16.3%**     |
+| **Brier Score**   | **`0.1992`**       | `0.2373`            | **-16.3%**     |
 
 ---
 
