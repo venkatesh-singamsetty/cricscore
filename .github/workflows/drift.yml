@@ -18,6 +18,10 @@ permissions:
   contents: read
   id-token: write
 
+concurrency:
+  group: terraform-drift-${{ github.event.inputs.environment || 'prod' }}
+  cancel-in-progress: false
+
 env:
   ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: "true"
   AWS_REGION: us-east-1
@@ -84,7 +88,6 @@ jobs:
           cache: "npm"
           cache-dependency-path: |
             package-lock.json
-            apps/backend/package-lock.json
             apps/backend/lambdas/*/package-lock.json
 
       - name: Install Lambda dependencies
@@ -92,7 +95,9 @@ jobs:
         run: |
           set -e
           for d in apps/backend/lambdas/*; do
-            if [ -f "$d/package.json" ]; then
+            if [ -f "$d/package-lock.json" ]; then
+              (cd "$d" && npm ci --omit=dev --no-audit --no-fund --ignore-scripts)
+            elif [ -f "$d/package.json" ]; then
               (cd "$d" && npm install --omit=dev --no-audit --no-fund --ignore-scripts)
             fi
           done

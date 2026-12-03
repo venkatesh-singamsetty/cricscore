@@ -1,7 +1,8 @@
 version: 2
 updates:
+  # Root npm workspace (covers /, /apps/frontend, /apps/backend, /apps/e2e via single package-lock.json)
   - package-ecosystem: "npm"
-    directory: "/apps/frontend"
+    directory: "/"
     schedule:
       interval: "weekly"
       day: "sunday"
@@ -13,19 +14,7 @@ updates:
         patterns:
           - "*"
 
-  - package-ecosystem: "npm"
-    directory: "/apps/backend"
-    schedule:
-      interval: "weekly"
-      day: "sunday"
-      time: "04:00"
-      timezone: "America/Chicago"
-    open-pull-requests-limit: 1
-    groups:
-      dependencies:
-        patterns:
-          - "*"
-
+  # Standalone Lambda npm packages (outside root npm workspaces)
   - package-ecosystem: "npm"
     directory: "/apps/backend/lambdas/match-api"
     schedule:
@@ -78,8 +67,9 @@ updates:
         patterns:
           - "*"
 
-  - package-ecosystem: "npm"
-    directory: "/apps/e2e"
+  # Python services (ML Engine & AI Service)
+  - package-ecosystem: "pip"
+    directory: "/apps/ml-engine"
     schedule:
       interval: "weekly"
       day: "sunday"
@@ -91,6 +81,34 @@ updates:
         patterns:
           - "*"
 
+  - package-ecosystem: "pip"
+    directory: "/apps/ai-service"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "04:00"
+      timezone: "America/Chicago"
+    open-pull-requests-limit: 1
+    groups:
+      dependencies:
+        patterns:
+          - "*"
+
+  # Docker base image for ml-predict Lambda container
+  - package-ecosystem: "docker"
+    directory: "/apps/ml-engine"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "04:00"
+      timezone: "America/Chicago"
+    open-pull-requests-limit: 1
+    groups:
+      docker:
+        patterns:
+          - "*"
+
+  # Terraform providers
   - package-ecosystem: "terraform"
     directory: "/infra/terraform"
     schedule:
@@ -99,7 +117,12 @@ updates:
       time: "04:00"
       timezone: "America/Chicago"
     open-pull-requests-limit: 1
+    groups:
+      providers:
+        patterns:
+          - "*"
 
+  # GitHub Actions workflows
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -110,18 +133,5 @@ updates:
     open-pull-requests-limit: 1
     groups:
       actions:
-        patterns:
-          - "*"
-
-  - package-ecosystem: "npm"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "sunday"
-      time: "04:00"
-      timezone: "America/Chicago"
-    open-pull-requests-limit: 1
-    groups:
-      dependencies:
         patterns:
           - "*"

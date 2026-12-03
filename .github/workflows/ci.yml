@@ -9,7 +9,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -139,7 +139,6 @@ jobs:
           cache: "npm"
           cache-dependency-path: |
             package-lock.json
-            apps/backend/package-lock.json
             apps/backend/lambdas/*/package-lock.json
       - name: Install Backend & Lambda dependencies
         if: github.event_name != 'pull_request' || needs.changes.outputs.backend == 'true'
@@ -475,6 +474,11 @@ jobs:
         working-directory: ./apps/e2e
         run: npx playwright install --with-deps
 
+      - name: Install Playwright OS Dependencies (Cache Hit)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        working-directory: ./apps/e2e
+        run: npx playwright install-deps
+
       - name: Run Playwright E2E against DEV
         working-directory: ./apps/e2e
         env:
@@ -488,6 +492,7 @@ jobs:
         with:
           name: playwright-report-dev
           path: apps/e2e/playwright-report/
+          retention-days: 7
 
       - name: Sync Playwright Report to S3 (DEV)
         if: always()

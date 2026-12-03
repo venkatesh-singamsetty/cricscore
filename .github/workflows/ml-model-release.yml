@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       model_version:
-        description: 'Semantic model version (e.g. v2.2.0)'
+        description: 'Semantic model version (e.g. v2.3.0)'
         required: true
-        default: 'v2.2.0'
+        default: 'v2.3.0'
       action:
         description: 'Release new version or rollback to previous'
         required: true
@@ -40,11 +40,6 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v7
 
-      - name: Setup Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-
       - name: Configure AWS Credentials (OIDC or Secrets)
         uses: aws-actions/configure-aws-credentials@v6
         with:
@@ -53,12 +48,13 @@ jobs:
 
       - name: Verify Manifest & Artifact Checksum
         working-directory: apps/ml-engine
+        env:
+          VERSION: ${{ github.event.inputs.model_version }}
+          ACTION: ${{ github.event.inputs.action }}
         run: |
-          VERSION="${{ github.event.inputs.model_version }}"
-          ACTION="${{ github.event.inputs.action }}"
           echo "Target Action: $ACTION | Version: $VERSION"
 
-          if [ "$ACTION" == "release" ]; then
+          if [ "$ACTION" = "release" ]; then
             if [ ! -f "model_manifest.json" ] || [ ! -f "live_win_predictor_model.joblib" ]; then
               echo "❌ Model manifest or artifact not found in repository."
               exit 1
@@ -74,14 +70,14 @@ jobs:
             echo "✅ Checksum verified: $ACTUAL_SHA"
           fi
 
-      - name: Deploy / Rollback Lambda Model Version
+      - name: Sync S3 Model Registry & Update Lambda Model Version
+        env:
+          TARGET_ENV: ${{ github.event.inputs.target_env }}
+          VERSION: ${{ github.event.inputs.model_version }}
+          ACTION: ${{ github.event.inputs.action }}
         run: |
-          TARGET_ENV="${{ github.event.inputs.target_env }}"
-          VERSION="${{ github.event.inputs.model_version }}"
-          PROJECT_NAME=$([ "$TARGET_ENV" == "dev" ] && echo "cricscoredev" || echo "cricscore")
+          PROJECT_NAME=$([ "$TARGET_ENV" = "dev" ] && echo "cricscoredev" || echo "cricscore")
           FUNCTION_NAME="${PROJECT_NAME}-ml-predict"
-
-          echo "🚀 Updating Lambda $FUNCTION_NAME to MODEL_VERSION=$VERSION..."
 
           # Preserve existing MODEL_S3_BUCKET while updating MODEL_VERSION
           EXISTING_BUCKET=$(aws lambda get-function-configuration \
@@ -90,11 +86,21 @@ jobs:
             --output text 2>/dev/null || echo "")
 
           if [ -n "$EXISTING_BUCKET" ] && [ "$EXISTING_BUCKET" != "None" ]; then
-            ENV_VARS="Variables={MODEL_VERSION=$VERSION,MODEL_S3_BUCKET=$EXISTING_BUCKET}"
+            if [ "$ACTION" = "release" ]; then
+              echo "📦 Uploading verified $VERSION artifacts to s3://${EXISTING_BUCKET}/models/${VERSION}/..."
+              aws s3 cp apps/ml-engine/live_win_predictor_model.joblib "s3://${EXISTING_BUCKET}/models/${VERSION}/live_win_predictor_model.joblib"
+              aws s3 cp apps/ml-engine/model_manifest.json "s3://${EXISTING_BUCKET}/models/${VERSION}/model_manifest.json"
+            else
+              echo "🔍 Verifying rollback target s3://${EXISTING_BUCKET}/models/${VERSION}/model_manifest.json exists..."
+              aws s3api head-object --bucket "$EXISTING_BUCKET" --key "models/${VERSION}/model_manifest.json" >/dev/null
+              aws s3api head-object --bucket "$EXISTING_BUCKET" --key "models/${VERSION}/live_win_predictor_model.joblib" >/dev/null
+            fi
+            ENV_VARS="Variables={MODEL_VERSION=${VERSION},MODEL_S3_BUCKET=${EXISTING_BUCKET}}"
           else
-            ENV_VARS="Variables={MODEL_VERSION=$VERSION}"
+            ENV_VARS="Variables={MODEL_VERSION=${VERSION}}"
           fi
 
+          echo "🚀 Updating Lambda $FUNCTION_NAME to MODEL_VERSION=$VERSION..."
           aws lambda update-function-configuration \
             --function-name "$FUNCTION_NAME" \
             --environment "$ENV_VARS"
@@ -103,9 +109,10 @@ jobs:
           echo "✅ Lambda updated successfully to MODEL_VERSION=$VERSION"
 
       - name: Run Live Inference Regression Smoke Test
+        env:
+          TARGET_ENV: ${{ github.event.inputs.target_env }}
         run: |
-          TARGET_ENV="${{ github.event.inputs.target_env }}"
-          DOMAIN=$([ "$TARGET_ENV" == "dev" ] && echo "https://api.cricscoredev.venkateshsingamsetty.com" || echo "https://api.cricscore.venkateshsingamsetty.com")
+          DOMAIN=$([ "$TARGET_ENV" = "dev" ] && echo "https://api.cricscoredev.venkateshsingamsetty.com" || echo "https://api.cricscore.venkateshsingamsetty.com")
           
           echo "🧪 Running smoke test against $DOMAIN/match/predict..."
           
@@ -115,7 +122,7 @@ jobs:
           echo "Response: $RESPONSE"
           
           PREDICTED_WINNER=$(echo "$RESPONSE" | jq -r '.predictedWinner')
-          if [ -z "$PREDICTED_WINNER" ] || [ "$PREDICTED_WINNER" == "null" ]; then
+          if [ -z "$PREDICTED_WINNER" ] || [ "$PREDICTED_WINNER" = "null" ]; then
             echo "❌ Smoke test failed: invalid prediction response."
             exit 1
           fi

@@ -106,7 +106,7 @@ flowchart TD
   - **Retention & Cost Policy:** Tagged `:${var.ml_model_version}` only (never `:latest`) with ECR lifecycle `countNumber = 1` (`~$0.03/mo`).
   - **Update Trigger:** Rebuilt only when Python dependencies, OS packages, or handler code change.
 - **2. Model Registry (`Amazon S3` — `match-backups/models/`):**
-  - **Contents:** `live_win_predictor_model.joblib` (`~227 KB`), `model_manifest.json` (SHA-256 hash), and `live_metadata.json` under `models/v2.2.0/`.
+  - **Contents:** `live_win_predictor_model.joblib` (`~227 KB`) and `model_manifest.json` (SHA-256 hash, feature schema, and metrics) under `models/v2.2.0/`.
   - **Retention & Cost Policy:** Stored alongside 180-day match backups in S3 (`<$0.01/mo`).
   - **Update Trigger:** Updated on every model training run, benchmark promotion, or version release.
 

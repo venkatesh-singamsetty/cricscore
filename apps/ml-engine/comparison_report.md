@@ -1,8 +1,8 @@
 # CricScore ML Model Comparison & Evaluation Report
 
-**Date:** 2026-10-20T04:12:06.260254+00:00  
-**Model Release Version:** `v2.2.0`  
-**Git Commit:** `07817d15b96e0127f9c580a81c0704406366fca8`  
+**Date:** 2026-12-03T06:45:09.024024+00:00  
+**Model Release Version:** `v2.3.0`  
+**Git Commit:** `03413e77dfa1c6253b19feb133f6f51de6dd4763`  
 **Dataset Hash:** `dvc:31e19c47bdbc05d773938754d8589516`  
 **Promoted Algorithm:** **XGBoost**
 
@@ -10,14 +10,14 @@
 
 | Algorithm              | Accuracy | Log Loss | Brier Score | ROC-AUC | Latency (100 rows) | Size (MB) |     Status      |
 | :--------------------- | :------: | :------: | :---------: | :-----: | :----------------: | :-------: | :-------------: |
-| `LogisticRegression`   |  0.6559  |  0.8069  |   0.2379    | 0.7550  |      1.52 ms       |  0.01 MB  |    Baseline     |
-| `GaussianNB`           |  0.6436  |  9.5548  |   0.3515    | 0.6487  |      1.81 ms       |  0.01 MB  |    Evaluated    |
-| `DecisionTree`         |  0.6998  |  0.8488  |   0.2014    | 0.7558  |      1.19 ms       |  0.01 MB  |    Evaluated    |
-| `LinearSVM_SGD`        |  0.6755  |  0.6526  |   0.2148    | 0.7704  |      1.32 ms       |  0.01 MB  |    Evaluated    |
-| `RandomForest`         |  0.6819  |  0.6136  |   0.2119    | 0.7561  |      15.38 ms      |  0.70 MB  |    Evaluated    |
-| `ExtraTrees`           |  0.6667  |  0.6532  |   0.2302    | 0.7118  |      14.96 ms      |  0.71 MB  |    Evaluated    |
-| `HistGradientBoosting` |  0.6789  |  0.5998  |   0.2063    | 0.7642  |      3.84 ms       |  0.37 MB  |    Evaluated    |
-| `XGBoost`              |  0.6835  |  0.5786  |   0.1992    | 0.7723  |      1.98 ms       |  0.22 MB  | ⭐ **Promoted** |
+| `LogisticRegression`   |  0.6559  |  0.8069  |   0.2379    | 0.7550  |      3.59 ms       |  0.01 MB  |    Baseline     |
+| `GaussianNB`           |  0.6436  |  9.5548  |   0.3515    | 0.6487  |      1.63 ms       |  0.01 MB  |    Evaluated    |
+| `DecisionTree`         |  0.6998  |  0.8488  |   0.2014    | 0.7558  |      1.23 ms       |  0.01 MB  |    Evaluated    |
+| `LinearSVM_SGD`        |  0.6755  |  0.6526  |   0.2148    | 0.7704  |      1.27 ms       |  0.01 MB  |    Evaluated    |
+| `RandomForest`         |  0.6819  |  0.6136  |   0.2119    | 0.7561  |      15.20 ms      |  0.70 MB  |    Evaluated    |
+| `ExtraTrees`           |  0.6667  |  0.6532  |   0.2302    | 0.7118  |      20.34 ms      |  0.71 MB  |    Evaluated    |
+| `HistGradientBoosting` |  0.6789  |  0.5998  |   0.2063    | 0.7642  |      6.03 ms       |  0.37 MB  |    Evaluated    |
+| `XGBoost`              |  0.6835  |  0.5786  |   0.1992    | 0.7723  |      1.76 ms       |  0.22 MB  | ⭐ **Promoted** |
 
 ## 2. Promoted Model Test-Set Evaluation
 

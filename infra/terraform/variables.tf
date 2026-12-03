@@ -127,8 +127,8 @@ variable "google_client_secret" {
 
 variable "ml_model_version" {
   type        = string
-  description = "Semantic version tag of the ML win predictor model stored in S3 and ECR (e.g. v2.2.0)"
-  default     = "v2.2.0"
+  description = "Semantic version tag of the ML win predictor model stored in S3 and ECR (e.g. v2.3.0)"
+  default     = "v2.3.0"
 }
 
 variable "github_token" {

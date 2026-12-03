@@ -58,7 +58,6 @@ ALT_DATA_FILE = ENGINE_DIR.parent.parent / "data" / "live_data.csv"
 DVC_FILE = ENGINE_DIR.parent.parent / "cricket-data" / "t20s_json.zip.dvc"
 MLRUNS_DIR = ENGINE_DIR / "mlruns"
 MODEL_OUTPUT_FILE = ENGINE_DIR / "live_win_predictor_model.joblib"
-METADATA_OUTPUT_FILE = ENGINE_DIR / "live_metadata.json"
 MANIFEST_OUTPUT_FILE = ENGINE_DIR / "model_manifest.json"
 REPORT_OUTPUT_FILE = ENGINE_DIR / "comparison_report.md"
 
@@ -425,28 +424,6 @@ def run_experiment(version: str = "v2.1.0", random_seed: int = 42):
     with open(MANIFEST_OUTPUT_FILE, "w") as f:
         json.dump(manifest, f, indent=2)
     print(f"💾 Manifest written to {MANIFEST_OUTPUT_FILE}")
-
-    # Backwards-compatible live_metadata.json for existing predict.py
-    live_metadata = {
-        "modelVersion": f"{version}-{promoted_name.lower()}",
-        "trainingDate": manifest["createdAt"],
-        "datasetSource": "Cricsheet T20s Ball-by-Ball",
-        "numBallsTrained": len(X_train),
-        "numBallsTested": len(X_test),
-        "features": ALL_FEATURES,
-        "modelType": f"{promoted_name} (scikit-learn)",
-        "metrics": {
-            "accuracy": test_metrics["accuracy"],
-            "logLoss": test_metrics["log_loss"],
-            "rocAuc": test_metrics["roc_auc"],
-            "brierScore": test_metrics["brier_score"],
-        },
-        "sha256": artifact_sha256,
-    }
-
-    with open(METADATA_OUTPUT_FILE, "w") as f:
-        json.dump(live_metadata, f, indent=2)
-    print(f"💾 Metadata written to {METADATA_OUTPUT_FILE}")
 
     # Markdown Comparison Report
     generate_comparison_report(results, promoted_name, test_metrics, manifest)

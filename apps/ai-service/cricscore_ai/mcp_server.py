@@ -22,7 +22,7 @@ from .graph import Deps
 from .providers import ProviderError
 from .repository import RepositoryError
 
-_DEFAULT_METADATA = Path(__file__).resolve().parents[2] / "ml-engine" / "live_metadata.json"
+_DEFAULT_METADATA = Path(__file__).resolve().parents[2] / "ml-engine" / "model_manifest.json"
 
 
 def _plain(value: Any) -> Any:
@@ -56,7 +56,21 @@ def get_model_metadata_info(path: Path | None = None) -> dict[str, Any]:
         data = json.loads(meta_path.read_text())
     except (OSError, ValueError):
         return {"error": "model metadata not available"}
-    keep = ("modelVersion", "trainingDate", "datasetSource", "numMatchesTrained", "numMatchesTested", "features", "modelType", "metrics")
+    keep = (
+        "modelVersion",
+        "algorithm",
+        "createdAt",
+        "datasetVersion",
+        "features",
+        "evaluationMetrics",
+        "approvalStatus",
+        "trainingDate",
+        "datasetSource",
+        "numMatchesTrained",
+        "numMatchesTested",
+        "modelType",
+        "metrics",
+    )
     return {k: data[k] for k in keep if k in data}
 
 

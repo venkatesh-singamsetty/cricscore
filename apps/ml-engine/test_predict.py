@@ -213,14 +213,16 @@ def test_s3_versioned_model_loading(tmp_path, monkeypatch):
                 Path_dest = predict.Path(dest)
                 Path_dest.write_bytes(predict.LOCAL_MODEL_FILE.read_bytes())
 
+    manifest_version = json.loads(predict.LOCAL_MANIFEST_FILE.read_text())["modelVersion"]
+
     fake_boto3 = types.ModuleType("boto3")
     fake_boto3.client = lambda service_name: FakeS3Client()
     monkeypatch.setitem(sys.modules, "boto3", fake_boto3)
     monkeypatch.setenv("MODEL_S3_BUCKET", "cricscore-test-models-bucket")
-    monkeypatch.setenv("MODEL_VERSION", "v2.2.0")
+    monkeypatch.setenv("MODEL_VERSION", manifest_version)
 
-    # Redirect /tmp/models/v2.2.0 cache check by clearing any existing cached files first
-    cache_dir = predict.Path("/tmp") / "models" / "v2.2.0"
+    # Redirect /tmp/models/<manifest_version> cache check by clearing any existing cached files first
+    cache_dir = predict.Path("/tmp") / "models" / manifest_version
     if cache_dir.exists():
         for f in cache_dir.iterdir():
             f.unlink()
@@ -232,9 +234,9 @@ def test_s3_versioned_model_loading(tmp_path, monkeypatch):
     _real_load_artifacts()
 
     assert predict.model is not None
-    assert predict.current_loaded_version == "v2.2.0"
-    assert ("cricscore-test-models-bucket", "models/v2.2.0/model_manifest.json") in downloaded_keys
-    assert ("cricscore-test-models-bucket", "models/v2.2.0/live_win_predictor_model.joblib") in downloaded_keys
+    assert predict.current_loaded_version == manifest_version
+    assert ("cricscore-test-models-bucket", f"models/{manifest_version}/model_manifest.json") in downloaded_keys
+    assert ("cricscore-test-models-bucket", f"models/{manifest_version}/live_win_predictor_model.joblib") in downloaded_keys
 
 
 def test_win_probability_tail_factor_degrades_lower_order():

@@ -136,14 +136,9 @@ def get_ecr_latest(repo_name):
 
 def get_ml_metadata():
     manifest_path = REPO_ROOT / "apps" / "ml-engine" / "model_manifest.json"
-    live_meta_path = REPO_ROOT / "apps" / "ml-engine" / "live_metadata.json"
-    manifest = {}
-    live_meta = {}
     if manifest_path.exists():
-        manifest = json.loads(manifest_path.read_text())
-    if live_meta_path.exists():
-        live_meta = json.loads(live_meta_path.read_text())
-    return manifest, live_meta
+        return json.loads(manifest_path.read_text())
+    return {}
 
 def get_db_info():
     url = get_config_val("TF_DATABASE_URL", "")
@@ -176,7 +171,7 @@ DEV_RES = extract_state_resources(DEV_STATE)
 PROD_RES = extract_state_resources(PROD_STATE)
 
 LAMBDA_LIST = get_lambda_names()
-ML_MANIFEST, ML_LIVE_META = get_ml_metadata()
+ML_MANIFEST = get_ml_metadata()
 DB_HOST, DB_PORT, DB_NAME = get_db_info()
 
 def res_attr(res_dict, key, attr, fallback=""):
@@ -394,9 +389,8 @@ def build_markdown():
     lines.append(f"- **S3 Model Registry (Prod):** `s3://{PROD_S3_BACKUPS}/models/{model_ver}/live_win_predictor_model.joblib` ([S3 Console](https://{REGION}.console.aws.amazon.com/s3/buckets/{PROD_S3_BACKUPS}?region={REGION}&prefix=models/{model_ver}/))")
     lines.append("- **Local Model & Manifest Files:**")
     lines.append("  - [`live_win_predictor_model.joblib`](../apps/ml-engine/live_win_predictor_model.joblib) — Serialized XGBoost v2.2.0 pipeline artifact (`~227 KB`)")
-    lines.append("  - [`model_manifest.json`](../apps/ml-engine/model_manifest.json) — Immutable release manifest, quality gate thresholds, and evaluation metrics")
-    lines.append("  - [`live_metadata.json`](../apps/ml-engine/live_metadata.json) — Feature schema and SHA-256 checksum metadata")
-    lines.append(f"- **SHA-256 Checksum:** `{ML_LIVE_META.get('sha256', 'de9e39513fbac895df7c86c449ef0a6b687717b5d1f40af08b5a5b13aa37c0cf')}`")
+    lines.append("  - [`model_manifest.json`](../apps/ml-engine/model_manifest.json) — Immutable release manifest, feature schema, SHA-256 checksum, quality gate thresholds, and evaluation metrics")
+    lines.append(f"- **SHA-256 Checksum:** `{ML_MANIFEST.get('artifact', {}).get('sha256', 'de9e39513fbac895df7c86c449ef0a6b687717b5d1f40af08b5a5b13aa37c0cf')}`")
     lines.append(f"- **DVC Dataset Lineage:** `{ML_MANIFEST.get('datasetVersion', 'dvc:31e19c47bdbc05d773938754d8589516')}` (`cricket-data/t20s_json.zip.dvc`, `dvc.yaml`, `dvc.lock`)")
     lines.append("- **ECR Container Optimization:** `public.ecr.aws/lambda/python:3.12` + `xgboost-cpu` (`~309 MB`, `countNumber = 1` single-image retention)")
     lines.append(f"- **Dev ECR Image (`:{model_ver}`):** `{DEV_ECR_IMG['size_mb']} MB`, Digest `{DEV_ECR_IMG['digest']}`, Pushed `{DEV_ECR_IMG['pushed']}`")

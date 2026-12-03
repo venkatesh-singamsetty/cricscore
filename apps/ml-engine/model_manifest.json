@@ -1,8 +1,8 @@
 {
   "modelName": "cricket-win-predictor",
-  "modelVersion": "v2.2.0",
+  "modelVersion": "v2.3.0",
   "algorithm": "XGBoost",
-  "gitCommit": "07817d15b96e0127f9c580a81c0704406366fca8",
+  "gitCommit": "03413e77dfa1c6253b19feb133f6f51de6dd4763",
   "datasetVersion": "dvc:31e19c47bdbc05d773938754d8589516",
   "featureSchemaVersion": "v2.0",
   "features": [
@@ -54,8 +54,8 @@
     [2673, 6215]
   ],
   "runtimePerformance": {
-    "trainingDurationSeconds": 0.691,
-    "inferenceLatency100RowsMs": 1.984541630372405,
+    "trainingDurationSeconds": 0.726,
+    "inferenceLatency100RowsMs": 1.7632915987633169,
     "modelSizeMb": 0.217
   },
   "pythonVersion": "3.12.12",
@@ -70,5 +70,5 @@
     "sizeBytes": 227565
   },
   "approvalStatus": "approved",
-  "createdAt": "2026-10-20T04:12:06.260254+00:00"
+  "createdAt": "2026-12-03T06:45:09.024024+00:00"
 }

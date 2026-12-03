@@ -159,7 +159,7 @@ To maintain enterprise-grade security while sustaining a **`~$1.00/month`** run 
 - **ECR Lifecycle Policy (`countNumber = 1` in `infra/terraform/lambda.tf`):**
   - Expires untagged images after **1 day** and retains strictly **1 active versioned image** (`countNumber = 1`) per repository.
 - **S3 Model Registry (`infra/terraform/s3_backups.tf`):**
-  - Stores `live_win_predictor_model.joblib` (`~227 KB`, **XGBoost v2.2.0**), `model_manifest.json`, and `live_metadata.json` under `s3://<project>-match-backups-.../models/<version>/` for instant rollbacks and SHA-256 verification in `/tmp`.
+  - Stores `live_win_predictor_model.joblib` (`~227 KB`, **XGBoost v2.2.0**) and `model_manifest.json` under `s3://<project>-match-backups-.../models/<version>/` for instant rollbacks and SHA-256 verification in `/tmp`.
 - **DVC Dataset Tracking (`dvc.yaml`, `dvc.lock`, `cricket-data/t20s_json.zip.dvc`):**
   - Tracks raw `22.7 MB` Cricsheet `t20s_json.zip` via MD5 hash (`31e19c47bdbc05d773938754d8589516`) for reproducible training (`compare_models.py`).
 
