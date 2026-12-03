@@ -1,3 +1,9 @@
+## [4.27.6](https://github.com/venkatesh-singamsetty/cricscore/compare/v4.27.5...v4.27.6) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* **security,deps:** pin 3rd-party GitHub Actions to commit SHAs and consolidate Dependabot PRs ([#389](https://github.com/venkatesh-singamsetty/cricscore/issues/389)-[#395](https://github.com/venkatesh-singamsetty/cricscore/issues/395)) ([#396](https://github.com/venkatesh-singamsetty/cricscore/issues/396)) ([ef39ffc]()), closes [#297]()
+
 ## [4.27.5](https://github.com/venkatesh-singamsetty/cricscore/compare/v4.27.4...v4.27.5) (2026-12-03)
 
 ### 🧰 Maintenance & Dependencies
