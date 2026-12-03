@@ -30,19 +30,19 @@ flowchart TD
   - **Triggers:** `workflow_run` (`CI` success on `main`), `workflow_dispatch` (`action: deploy|rollback`, `target_ref`).
   - Pauses at the GitHub `prod` Environment required-reviewer gate **before any Git tag is created**.
   - Downloads and SHA-256-verifies the exact immutable bundle built in `ci.yml` (zero rebuild), deploys to `prod`, runs `verify_prod_e2e` and `verify_prod_security` **in parallel**, and only on success runs `finalize_release` (`semantic-release` `v*` tag, `docs/changelog.md`, enriched release notes, SBOM + `SHA256SUMS.txt` assets, and S3 rollback archive at `releases/vX.Y.Z/`).
-  - Supports 1-click rollback via `workflow_dispatch` (`action: rollback`, `target_ref: previous` or any `vX.Y.Z` tag).
+  - Supports 1-click rollback via `workflow_dispatch` (`action: rollback`, `target_ref: previous` or any `vX.Y.Z` tag). Rollbacks skip DB migrations (relying on additive, backward-compatible forward-only migrations so live data is never dropped) and skip `finalize_release`.
 - **`drift.yml` — Nightly Infrastructure Drift Detection (`prod` pinned to latest release tag):**
   - **Triggers:** `schedule` (`0 0 * * *` daily against `prod`), `workflow_dispatch` (choice of `prod` or `dev`).
-  - Pins checkout to the **latest published production release tag** (`v*`), passes `TF_VAR_github_token` (`GH_PAT`), and sets `terraform_wrapper: false` so `terraform plan -detailed-exitcode` exit code `2` directly fails the job on real AWS drift.
+  - Uses per-environment `concurrency` locks, deterministic Lambda `npm ci`, pins checkout to the **latest published production release tag** (`v*`), passes `TF_VAR_github_token` (`GH_PAT`), and sets `terraform_wrapper: false` so `terraform plan -detailed-exitcode` exit code `2` directly fails the job on real AWS drift.
 - **`mlops-pipeline.yml` — ML Training, Benchmarking & Quality Gate:**
   - **Triggers:** `push`/`pull_request` (`cricket-data/**`, `apps/ml-engine/**`), `schedule` (`0 0 1 * *` monthly), `workflow_dispatch`.
-  - Runs `pytest test_predict.py` and `compare_models.py` across 8 candidate models with MLflow, enforcing quality gates (`accuracy >= 0.60`, `roc_auc >= 0.65`, `approvalStatus == "approved"`) and uploading `XGBoost v2.2.0` artifacts.
+  - Runs with least-privilege `contents: read`, `concurrency` protection, `pytest test_predict.py`, and `compare_models.py` across 8 candidate models with MLflow, enforcing quality gates (`accuracy >= 0.60`, `roc_auc >= 0.65`, `approvalStatus == "approved"`) and uploading `.joblib`, `model_manifest.json`, `comparison_report.md`, and `mlruns/` artifacts (14-day retention).
 - **`ml-model-release.yml` — ML Model Promotion & Rollback (`dev` or `prod`):**
   - **Triggers:** `workflow_dispatch` (`model_version`, `action: release|rollback`, `target_env: dev|prod`).
-  - Verifies SHA-256 checksum against `model_manifest.json`, updates `<project>-ml-predict` Lambda `MODEL_VERSION` env var while preserving `MODEL_S3_BUCKET`, and runs a live `POST /match/predict` regression smoke test.
+  - Verifies SHA-256 checksum against `model_manifest.json`, uploads `live_win_predictor_model.joblib` + `model_manifest.json` to `s3://<bucket>/models/<version>/` on `release` (or verifies both exist in S3 on `rollback`), updates `<project>-ml-predict` Lambda `MODEL_VERSION` env var while preserving `MODEL_S3_BUCKET`, and runs a live `POST /match/predict` regression smoke test.
 - **`codeql.yml` — GitHub CodeQL SAST Security Scan:**
   - **Triggers:** `push` & `pull_request` (`main`), `schedule` (`30 20 * * 4` Thu), `workflow_dispatch`.
-  - Runs CodeQL static analysis (`security-extended,security-and-quality`) across `javascript-typescript` and `python`.
+  - Runs CodeQL static analysis (`security-extended,security-and-quality`) across `javascript-typescript`, `python`, and `actions`.
 - **`keepalive.yml` — Daily Production E2E Match & Aiven PostgreSQL Keep-Alive (`prod` pinned to latest release tag):**
   - **Triggers:** `schedule` (`0 12 * * *` daily), `workflow_dispatch`.
   - Automatically resolves and checks out the **latest published production release tag** (`v*`), ensuring Playwright locators and specs match the deployed frontend version without false failures from unreleased PRs or changes on `main`.
@@ -50,10 +50,24 @@ flowchart TD
   - Runs autonomously with repo-level database secrets, completely free of manual environment review approvals. If an E2E test or database wake ping fails, GitHub triggers an immediate workflow failure email alert.
 - **`terraform-unlock.yml` — Emergency State Force-Unlock (`dev` or `prod`):**
   - **Triggers:** `workflow_dispatch` (`environment: dev|prod`, `lock_id`).
-  - Runs `terraform init` and `terraform force-unlock -force "<lock_id>"` to clear a stale `.tflock` object in S3.
+  - Passes inputs safely via `env:` (no shell interpolation), uses Terraform `~1.10`, and runs `terraform init` + `terraform force-unlock -force "${LOCK_ID}"` to clear a stale `.tflock` object in S3 (`prod` requires Environment approval).
 
 > [!NOTE]
 > Automated dependency updates are configured separately in `.github/dependabot.yml`.
+
+---
+
+## Automated Dependency Updates (`.github/dependabot.yml`)
+
+All 10 Dependabot targets run **weekly on Sunday at 4:00 AM `America/Chicago`**, cap open version-update PRs at `open-pull-requests-limit: 1`, and use `groups` (`patterns: ["*"]`) to bundle updates per target into a single PR (security alerts still open immediately regardless of the limit).
+
+| `package-ecosystem`  | Files Dependabot Scans                                                  | Configured Directories in CricScore                                                                                                                 |
+| :------------------- | :---------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`npm`**            | `package.json` + `package-lock.json` (plus `"workspaces"` under root)   | `/` (covers root + `apps/frontend`, `apps/backend`, `apps/e2e`), plus standalone Lambdas: `match-api`, `score-update`, `storage-worker`, `chat-api` |
+| **`pip`**            | `requirements*.txt`, `pyproject.toml`, `setup.py`, `Pipfile`, `uv.lock` | `/apps/ml-engine`, `/apps/ai-service`                                                                                                               |
+| **`docker`**         | `Dockerfile` (`FROM <image>:<tag>` base images)                         | `/apps/ml-engine`                                                                                                                                   |
+| **`terraform`**      | `*.tf` (`required_providers` / module versions) & `.terraform.lock.hcl` | `/infra/terraform` (`providers.tf` pins `!= 6.69.0` for `hashicorp/aws`)                                                                            |
+| **`github-actions`** | `.github/workflows/*.yml` (`uses: owner/repo@ref` action pins)          | `/`                                                                                                                                                 |
 
 ---
 

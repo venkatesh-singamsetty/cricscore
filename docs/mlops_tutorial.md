@@ -140,7 +140,7 @@ python3 apps/ml-engine/compare_models.py --version v2.2.0
 - **Path-Scoped Push Trigger:** Runs only when `cricket-data/**`, `data_pipeline.py`, `compare_models.py`, `live_train.py`, or `requirements-train.txt` change on `main` (routine code PRs never waste CI minutes retraining).
 - **Scheduled Drift Retraining:** Runs automatically on the 1st of every month (`cron: '0 0 1 * *'`) or on demand via `workflow_dispatch`.
 - **Quality Gate Enforcement:** Fails the pipeline immediately (`sys.exit(1)`) if held-out test `accuracy < 0.60`, `roc_auc < 0.65`, or `model_size > 25 MB`.
-- **Immutable Artifact Output:** Publishes `live_win_predictor_model.joblib` (`~227 KB`), `model_manifest.json` (with SHA-256 hash), `live_metadata.json`, and `comparison_report.md`.
+- **Immutable Artifact Output:** Publishes `live_win_predictor_model.joblib` (`~227 KB`), `model_manifest.json` (single source of truth for feature schema, metrics, and SHA-256 hash), and `comparison_report.md`.
 
 ---
 

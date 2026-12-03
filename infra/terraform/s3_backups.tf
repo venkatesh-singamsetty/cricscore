@@ -141,11 +141,3 @@ resource "aws_s3_object" "ml_model_manifest" {
   etag         = filemd5("${path.module}/../../apps/ml-engine/model_manifest.json")
   content_type = "application/json"
 }
-
-resource "aws_s3_object" "ml_model_metadata" {
-  bucket       = aws_s3_bucket.match_backups.id
-  key          = "models/${var.ml_model_version}/live_metadata.json"
-  source       = "${path.module}/../../apps/ml-engine/live_metadata.json"
-  etag         = filemd5("${path.module}/../../apps/ml-engine/live_metadata.json")
-  content_type = "application/json"
-}

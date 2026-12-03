@@ -368,7 +368,6 @@ resource "aws_lambda_function" "ml_predict" {
   depends_on = [
     null_resource.docker_build_push,
     aws_s3_object.ml_model_joblib,
-    aws_s3_object.ml_model_manifest,
-    aws_s3_object.ml_model_metadata
+    aws_s3_object.ml_model_manifest
   ]
 }

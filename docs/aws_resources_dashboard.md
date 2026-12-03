@@ -182,18 +182,17 @@ A central single-pane-of-glass directory providing live references across all la
 
 ### Active Champion Model Architecture
 
-- **Champion Version & Algorithm:** `v2.2.0` (`XGBoost`)
-- **S3 Model Registry (Dev):** `s3://cricscoredev-match-backups-937fe838a46144fff5facd682f/models/v2.2.0/live_win_predictor_model.joblib` ([S3 Console](https://us-east-1.console.aws.amazon.com/s3/buckets/cricscoredev-match-backups-937fe838a46144fff5facd682f?region=us-east-1&prefix=models/v2.2.0/))
-- **S3 Model Registry (Prod):** `s3://cricscore-match-backups-0dd0d65575f13cfa1e7a7f820d/models/v2.2.0/live_win_predictor_model.joblib` ([S3 Console](https://us-east-1.console.aws.amazon.com/s3/buckets/cricscore-match-backups-0dd0d65575f13cfa1e7a7f820d?region=us-east-1&prefix=models/v2.2.0/))
+- **Champion Version & Algorithm:** `v2.3.0` (`XGBoost`)
+- **S3 Model Registry (Dev):** `s3://cricscoredev-match-backups-937fe838a46144fff5facd682f/models/v2.3.0/live_win_predictor_model.joblib` ([S3 Console](https://us-east-1.console.aws.amazon.com/s3/buckets/cricscoredev-match-backups-937fe838a46144fff5facd682f?region=us-east-1&prefix=models/v2.3.0/))
+- **S3 Model Registry (Prod):** `s3://cricscore-match-backups-0dd0d65575f13cfa1e7a7f820d/models/v2.3.0/live_win_predictor_model.joblib` ([S3 Console](https://us-east-1.console.aws.amazon.com/s3/buckets/cricscore-match-backups-0dd0d65575f13cfa1e7a7f820d?region=us-east-1&prefix=models/v2.3.0/))
 - **Local Model & Manifest Files:**
   - [`live_win_predictor_model.joblib`](../apps/ml-engine/live_win_predictor_model.joblib) — Serialized XGBoost v2.2.0 pipeline artifact (`~227 KB`)
-  - [`model_manifest.json`](../apps/ml-engine/model_manifest.json) — Immutable release manifest, quality gate thresholds, and evaluation metrics
-  - [`live_metadata.json`](../apps/ml-engine/live_metadata.json) — Feature schema and SHA-256 checksum metadata
+  - [`model_manifest.json`](../apps/ml-engine/model_manifest.json) — Immutable release manifest, feature schema, SHA-256 checksum, quality gate thresholds, and evaluation metrics
 - **SHA-256 Checksum:** `de9e39513fbac895df7c86c449ef0a6b687717b5d1f40af08b5a5b13aa37c0cf`
 - **DVC Dataset Lineage:** `dvc:31e19c47bdbc05d773938754d8589516` (`cricket-data/t20s_json.zip.dvc`, `dvc.yaml`, `dvc.lock`)
 - **ECR Container Optimization:** `public.ecr.aws/lambda/python:3.12` + `xgboost-cpu` (`~309 MB`, `countNumber = 1` single-image retention)
-- **Dev ECR Image (`:v2.2.0`):** `294.74 MB`, Digest `sha256:9e13e45f7ee0b2b19b5fe4c96880270b30c83c003969b3a4d0edcda7b010d473`, Pushed `2026-11-01 00:44:18`
-- **Prod ECR Image (`:v2.2.0`):** `294.75 MB`, Digest `sha256:a1dd575c3ac855f88868993db9507210c9d6b7853f5b0cbd40922ba2f92c9a0c`, Pushed `2026-11-01 13:01:35`
+- **Dev ECR Image (`:v2.3.0`):** `294.74 MB`, Digest `sha256:9e13e45f7ee0b2b19b5fe4c96880270b30c83c003969b3a4d0edcda7b010d473`, Pushed `2026-11-01 00:44:18`
+- **Prod ECR Image (`:v2.3.0`):** `294.75 MB`, Digest `sha256:a1dd575c3ac855f88868993db9507210c9d6b7853f5b0cbd40922ba2f92c9a0c`, Pushed `2026-11-01 13:01:35`
 
 ### Champion vs. Baseline Benchmark Metrics
 

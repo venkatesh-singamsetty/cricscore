@@ -53,7 +53,6 @@ def __getattr__(name: str):
 
 ENGINE_DIR = Path(__file__).resolve().parent
 LOCAL_MODEL_FILE = ENGINE_DIR / 'live_win_predictor_model.joblib'
-LOCAL_METADATA_FILE = ENGINE_DIR / 'live_metadata.json'
 LOCAL_MANIFEST_FILE = ENGINE_DIR / 'model_manifest.json'
 
 model = None
@@ -87,7 +86,6 @@ def load_artifacts():
 
     try:
         model_path = LOCAL_MODEL_FILE
-        meta_path = LOCAL_METADATA_FILE
         manifest_path = LOCAL_MANIFEST_FILE
 
         # S3 Remote Loading Mode (version-tagged artifact in S3 with automatic local bundle fallback)
@@ -112,7 +110,7 @@ def load_artifacts():
                 model_path = LOCAL_MODEL_FILE
                 manifest_path = LOCAL_MANIFEST_FILE
 
-        # Read metadata or manifest
+        # Read immutable release manifest
         if manifest_path.exists():
             with open(manifest_path, 'r') as f:
                 manifest_data = json.load(f)
@@ -122,10 +120,6 @@ def load_artifacts():
                     'algorithm': manifest_data.get('algorithm', 'HistGradientBoosting'),
                     'sha256': expected_sha256,
                 }
-        elif meta_path.exists():
-            with open(meta_path, 'r') as f:
-                metadata = json.load(f)
-                expected_sha256 = metadata.get('sha256')
         else:
             metadata = {'modelVersion': target_version or 'v2.1.0'}
             expected_sha256 = None

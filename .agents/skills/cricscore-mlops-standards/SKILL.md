@@ -42,10 +42,10 @@ Refer to `docs/mlops_tutorial.md`, `docs/ml_models_handbook.md`, `apps/ml-engine
 ## 4. S3 Versioned Model Registry, ECR Lifecycle & Container Packaging
 
 - **S3 Versioned Model Registry (`infra/terraform/s3_backups.tf`)**:
-  - Uploads `live_win_predictor_model.joblib`, `model_manifest.json`, and `live_metadata.json` under `models/${var.ml_model_version}/` in the environment's `match_backups` S3 bucket.
+  - Uploads `live_win_predictor_model.joblib` and `model_manifest.json` under `models/${var.ml_model_version}/` in the environment's `match_backups` S3 bucket.
   - `ml_predict` Lambda receives `MODEL_S3_BUCKET` and `MODEL_VERSION = var.ml_model_version` (`v2.2.0`), downloads and caches `/tmp/models/<MODEL_VERSION>/` with SHA-256 verification, and falls back to bundled artifacts if offline.
   - Use `./infra/scripts/deploy.sh --env dev|prod --use-local-env --model-version <tag>` to deploy or roll back to a specific model version tag.
-- **`apps/ml-engine/Dockerfile`**: Uses `public.ecr.aws/lambda/python:3.12`. Upgrades pip (`RUN pip install --upgrade pip && pip install --no-cache-dir -r requirements.txt`) to select pre-compiled Linux x86_64 binary wheels for XGBoost. Copies `predict.py`, `win_probability.py`, `live_win_predictor_model.joblib`, `live_metadata.json`, and `model_manifest.json` into `${LAMBDA_TASK_ROOT}`.
+- **`apps/ml-engine/Dockerfile`**: Uses `public.ecr.aws/lambda/python:3.12`. Upgrades pip (`RUN pip install --upgrade pip && pip install --no-cache-dir -r requirements.txt`) to select pre-compiled Linux x86_64 binary wheels for XGBoost. Copies `predict.py`, `win_probability.py`, `live_win_predictor_model.joblib`, and `model_manifest.json` into `${LAMBDA_TASK_ROOT}`.
 - **`infra/terraform/lambda.tf` (`null_resource.docker_build_push` & `aws_ecr_lifecycle_policy`)**:
   - Builds and pushes a single tag, `:${var.ml_model_version}` (no `:latest`), then deletes every other digest so ECR keeps **one** image per environment.
   - Lifecycle policy: expire untagged images after 1 day; keep at most one `v*`/`latest` tagged image (`countNumber = 1`). Historical model weights live in S3, not ECR.

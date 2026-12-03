@@ -127,22 +127,24 @@ jobs:
 
       - name: Pull & Verify Immutable Release Bundle (Zero Rebuild)
         id: bundle
+        env:
+          IS_ROLLBACK: ${{ steps.resolve.outputs.is_rollback }}
+          ROLLBACK_TAG: ${{ steps.resolve.outputs.rollback_tag }}
+          SHORT_SHA: ${{ steps.resolve.outputs.short_sha }}
         run: |
           set -e
           mkdir -p dist-bundle
           FOUND=false
 
-          if [ "${{ steps.resolve.outputs.is_rollback }}" = "true" ]; then
+          if [ "$IS_ROLLBACK" = "true" ]; then
             PROD_BUCKET=$(aws s3api list-buckets --query "Buckets[?starts_with(Name, 'cricscore-match-backups-')].Name | [0]" --output text)
-            TAG="${{ steps.resolve.outputs.rollback_tag }}"
-            if [ -n "$PROD_BUCKET" ] && [ "$PROD_BUCKET" != "None" ] && aws s3 ls "s3://${PROD_BUCKET}/releases/${TAG}/SHA256SUMS.txt" >/dev/null 2>&1; then
-              echo "📦 Downloading archived immutable PROD bundle for ${TAG}..."
-              aws s3 sync "s3://${PROD_BUCKET}/releases/${TAG}/" dist-bundle/
+            if [ -n "$PROD_BUCKET" ] && [ "$PROD_BUCKET" != "None" ] && aws s3 ls "s3://${PROD_BUCKET}/releases/${ROLLBACK_TAG}/SHA256SUMS.txt" >/dev/null 2>&1; then
+              echo "📦 Downloading archived immutable PROD bundle for ${ROLLBACK_TAG}..."
+              aws s3 sync "s3://${PROD_BUCKET}/releases/${ROLLBACK_TAG}/" dist-bundle/
               FOUND=true
             fi
           else
             DEV_BUCKET=$(aws s3api list-buckets --query "Buckets[?starts_with(Name, 'cricscoredev-match-backups-')].Name | [0]" --output text)
-            SHORT_SHA="${{ steps.resolve.outputs.short_sha }}"
             if [ -n "$DEV_BUCKET" ] && [ "$DEV_BUCKET" != "None" ] && aws s3 ls "s3://${DEV_BUCKET}/builds/${SHORT_SHA}/SHA256SUMS.txt" >/dev/null 2>&1; then
               echo "📦 Downloading verified immutable DEV bundle for ${SHORT_SHA}..."
               aws s3 sync "s3://${DEV_BUCKET}/builds/${SHORT_SHA}/" dist-bundle/
@@ -299,6 +301,11 @@ jobs:
         working-directory: ./apps/e2e
         run: npx playwright install --with-deps
 
+      - name: Install Playwright OS Dependencies (Cache Hit)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        working-directory: ./apps/e2e
+        run: npx playwright install-deps
+
       - name: Run Playwright E2E against PROD
         working-directory: ./apps/e2e
         env:
@@ -312,14 +319,16 @@ jobs:
         with:
           name: playwright-report-prod
           path: apps/e2e/playwright-report/
+          retention-days: 7
 
       - name: Sync Playwright Report to S3 (PROD)
         if: always()
+        env:
+          REF: ${{ needs.deploy_prod.outputs.short_sha }}
         run: |
           if [ -d "apps/e2e/playwright-report" ]; then
             BUCKET=$(aws s3api list-buckets --query "Buckets[?starts_with(Name, 'cricscore-match-backups-')].Name | [0]" --output text)
             if [ -n "$BUCKET" ] && [ "$BUCKET" != "None" ]; then
-              REF="${{ needs.deploy_prod.outputs.short_sha }}"
               aws s3 sync apps/e2e/playwright-report/ "s3://${BUCKET}/reports/playwright/releases/${REF}/" --delete
               aws s3 sync apps/e2e/playwright-report/ "s3://${BUCKET}/reports/playwright/latest/" --delete
             fi
@@ -400,7 +409,9 @@ jobs:
           token: ${{ secrets.GH_PAT }}
 
       - name: Reset to exact PROD-verified commit
-        run: git reset --hard ${{ needs.deploy_prod.outputs.target_sha }}
+        env:
+          TARGET_SHA: ${{ needs.deploy_prod.outputs.target_sha }}
+        run: git reset --hard "${TARGET_SHA}"
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
