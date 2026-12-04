@@ -1,6 +1,6 @@
 # 🧪 Testing Strategy & Verification Matrix
 
-CricScore enforces a multi-layer testing architecture spanning **`409` automated unit and integration tests** (`177` Frontend Vitest + `126` Backend Vitest + `77` AI Service Pytest + `29` ML Engine Pytest), **`15` Playwright End-to-End (E2E) tests** across 5 suites, live **AI Chat evaluations**, and **OWASP ZAP DAST** scans.
+CricScore enforces a multi-layer testing architecture spanning **`409` automated unit and integration tests** (`177` Frontend Vitest + `126` Backend Vitest + `77` AI Service Pytest + `29` ML Engine Pytest), **`16` Playwright End-to-End (E2E) tests** across 5 suites, live **AI Chat evaluations**, and **OWASP ZAP DAST** scans.
 
 ---
 
@@ -27,7 +27,7 @@ flowchart TD
     end
 
     subgraph LivePostDeploy ["4. Parallel Live Post-Deploy Verification (Dev & Prod)"]
-        AIEval["verify_*_e2e: AI Chat Eval + Playwright E2E (15 Tests)"]
+        AIEval["verify_*_e2e: AI Chat Eval + Playwright E2E (16 Tests)"]
         ZAP["verify_*_security: OWASP ZAP Baseline DAST + Syft SBOM"]
     end
 
@@ -39,7 +39,7 @@ flowchart TD
 
 ---
 
-## 📊 2. Complete Test Suite Inventory (`409` Unit/Integration + `15` E2E)
+## 📊 2. Complete Test Suite Inventory (`409` Unit/Integration + `16` E2E)
 
 ```bash
 # Run Frontend Vitest suite (177 unit tests)
@@ -57,7 +57,7 @@ pytest apps/ml-engine/test_predict.py -q
 # Run Frontend + Backend Vitest suites (303 tests) plus live AI chat eval
 npm run test:all
 
-# Run full Playwright E2E suite against Dev environment (15 tests)
+# Run full Playwright E2E suite against Dev environment (16 tests)
 npm run test:e2e:dev
 
 # Run live AI chat MCP tools and response evaluation benchmark
@@ -83,8 +83,8 @@ npm run test:ai
 - **4. Python ML Engine (`Pytest` — `29` tests in `apps/ml-engine/test_predict.py`):**
   - Format-agnostic Markov Chain Dynamic Programming (`win_probability.py`) across 1, 5, and 20 overs.
   - Champion **XGBoost (`v2.2.0`)** blending (`xgboost-cpu ~309 MB`, ECR `countNumber = 1`), DLS resource parity, tail-ender factor, and S3 SHA-256 model checksum verification.
-- **5. Playwright End-to-End (`15` tests in `apps/e2e/tests/*.spec.ts`):**
-  - Homepage UI smoke checks, live REST API contracts, and `/chat` + `/chat/summary` validation.
+- **5. Playwright End-to-End (`16` tests in `apps/e2e/tests/*.spec.ts`):**
+  - Homepage UI smoke checks, live REST API contracts, `/chat` + `/chat/summary` validation, and DB-verified read-only chat guardrails (asserting zero database mutations after delete/result-tampering prompts against the promoted artifact).
   - Simultaneous Scorer + Spectator multi-browser WebSocket live sync and a complete 2-over match user journey.
 - **6. AI Chat Evaluation (`evals/run_ai_chat_eval.js`):**
   - Sends benchmark cricket and tournament rulebook prompts from `evals/ai-chat-eval.json` to `/chat`.
@@ -116,7 +116,7 @@ npm run deps:check
 - **`--skip-e2e` (~35–60s):**
   - Runs the full local suite across all layers (Frontend, Backend, Python, Terraform, Checkov, GitLeaks, Trivy, `npm audit`, and dependency drift checks) without live Playwright E2E. Pass `--sbom` if you also want local Syft SPDX SBOM generation (skipped by default).
 - **`--skip-sbom` (~90s):**
-  - Runs the full local suite across all layers **plus** the live `15`-test Playwright E2E suite against `dev` (skipping Syft SBOM generation, which is the default).
+  - Runs the full local suite across all layers **plus** the live `16`-test Playwright E2E suite against `dev` (skipping Syft SBOM generation, which is the default).
 - **`npm run deps:check` (~8s):**
   - Checks open GitHub Dependabot PRs and audits outdated `npm` and `pip` packages across all workspaces.
 
@@ -193,14 +193,14 @@ SKIP_PRE_PUSH=1 git push
   - Verifies format-agnostic 1-over, 5-over, and 20-over Markov DP calculations across 1st and 2nd innings.
   - Tests DLS par score alignment, **XGBoost (`v2.2.0`)** + Markov DP blending (`xgboost-cpu ~309 MB`, `countNumber = 1`), and S3 SHA-256 model checksum verification.
 
-### 4.4 Playwright End-to-End Suites (`15` Tests Across 5 Suites)
+### 4.4 Playwright End-to-End Suites (`16` Tests Across 5 Suites)
 
 - **1. UI Smoke Suite (`apps/e2e/tests/smoke.spec.ts` — Browser UI):**
   - Verifies homepage title, responsive navigation bar, and match setup entrypoint.
 - **2. Core REST API Suite (`apps/e2e/tests/api.spec.ts` — HTTP API):**
   - Tests live `/health`, `/matches`, and `/match/predict` contracts against the deployed backend (`~$1/month` AWS footprint).
 - **3. AI Assistant API Suite (`apps/e2e/tests/ai-api.spec.ts` — HTTP API):**
-  - Verifies `/chat` and `/chat/summary` input validation, guardrails, and response schemas.
+  - Verifies `/chat` and `/chat/summary` input validation, `401` on `/rules/*`, live `/match/predict`, and DB-verified read-only guardrails (snapshotting a persisted match before/after destructive delete and match-result mutation prompts with spoofed `isAdmin: true` to prove zero DB writes against the promoted DEV/PROD artifact).
 - **4. Multi-Browser Live Sync (`apps/e2e/tests/multi-browser-live-sync.spec.ts` — 2 Browser Contexts):**
   - Opens simultaneous **Scorer** and **Spectator** browser contexts.
   - Verifies sub-100ms WebSocket ball delivery broadcast and live `Undo` synchronization.
@@ -251,8 +251,8 @@ npm run test --prefix apps/backend                               # 126 Backend L
 ./apps/ml-engine/venv/bin/pytest apps/ml-engine/test_predict.py -q # 29 Python ML Engine Pytest tests
 
 # --- 2. Run Playwright E2E Tests Against Dev ---
-npm run test:e2e:dev                                             # All 15 E2E tests (headless)
-npm run test:e2e:dev:headed                                      # All 15 E2E tests (headed browser)
+npm run test:e2e:dev                                             # All 16 E2E tests (headless)
+npm run test:e2e:dev:headed                                      # All 16 E2E tests (headed browser)
 npm run test:e2e:sync:headed                                     # Multi-browser Scorer + Spectator live sync
 npm run test:e2e:journey:headed                                  # Full 2-over match user journey
 
