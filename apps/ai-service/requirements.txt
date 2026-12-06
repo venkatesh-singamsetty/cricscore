@@ -1,5 +1,5 @@
 # Runtime (pinned; Python 3.12 Lambda ZIP). boto3 is provided by the Lambda runtime.
-langgraph==1.2.24
+langgraph==1.2.25
 langchain-core==1.8.5
 pydantic==2.14.4
 psycopg[binary]==3.3.9
